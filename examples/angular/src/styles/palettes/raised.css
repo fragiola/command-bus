@@ -1,4 +1,4 @@
-/* Copied from examples/react/src/styles/palettes/raised.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it (tests/vendored.test.ts compares them). */
+/* Kept identical to examples/react/src/styles/palettes/raised.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it. */
 /* Raised — an elevated surface (card, popover, dialog).
    Like surface, fully neutral; the difference is a step up in lightness so a
    raised element reads as sitting above the floor. Both themes declare all

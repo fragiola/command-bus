@@ -1,4 +1,4 @@
-/* Copied from examples/react/src/styles/palettes/danger.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it (tests/vendored.test.ts compares them). */
+/* Copied from examples/react/src/styles/palettes/danger.css (vendored there from the Fragiola UI registry). Do not edit: the styles are kept identical to examples/react/src/styles; copy it again after examples/react re-vendors it. */
 /* Danger — error, destructive action. Hue ~25.
    [data-invalid] applies the danger palette automatically: Base UI's Field
    emits data-invalid on Field.Root, and because palette roles are inherited

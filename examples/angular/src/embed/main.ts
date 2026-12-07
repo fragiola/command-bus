@@ -93,10 +93,9 @@ class Embed {
             .load()
             .then((module) => {
                 this.example.set(module.default);
-                // the flow's engine is created after the example's first render and measures its
-                // nodes in the next task: wait two frames, so the site shows the frame with the
-                // nodes measured and the edges drawn. A frame the browser does not render gets no
-                // animation frames, so a timeout sends it anyway
+                // `ready` waits two frames after the example's first render, as examples/react's
+                // embed does: the site shows the frame with the example drawn. A frame the browser
+                // does not render gets no animation frames, so a timeout sends it anyway
                 afterNextRender(
                     () => {
                         let second = 0;
@@ -125,7 +124,7 @@ class Embed {
             });
     }
 
-    /** Says `ready` once; a flow example also reports its height. */
+    /** Says `ready` once; an example of the `flow` layout also reports its height. */
     private ready() {
         if (this.sent || !id) return;
         this.sent = true;
@@ -138,7 +137,8 @@ class Embed {
 const stage = document.getElementById("root");
 if (stage) {
     if (loader?.layout === "flow") {
-        // a flow example sizes the frame: the stage takes its content's height
+        // the `flow` layout (meta-types.ts): the content sizes the frame, so the stage takes its
+        // content's height
         stage.style.height = "auto";
         stage.style.gridTemplate = "auto / minmax(0, 1fr)";
     }

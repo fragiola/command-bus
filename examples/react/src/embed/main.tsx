@@ -61,11 +61,9 @@ class ExampleErrorBoundary extends Component<
 
 /**
  * Rendered after the example inside the same Suspense boundary, so its effect runs once the lazy
- * example has committed. The flow's engine is created in that commit's layout effects and measures
- * its nodes in the next task, so `ready` waits two frames: the site shows the frame with the nodes
- * measured and the edges drawn. A
- * frame the browser does not render (a host that hides it with `display: none`) gets no
- * animation frames, so a timeout sends it anyway.
+ * example has committed. `ready` waits two frames, so the site shows the frame with the example
+ * painted. A frame the browser does not render (a host that hides it with `display: none`) gets
+ * no animation frames, so a timeout sends it anyway.
  */
 function Ready({ onReady }: { onReady: () => void }) {
     useEffect(() => {

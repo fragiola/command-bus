@@ -1,9 +1,10 @@
 <!--
-    One example on the whole viewport (`?id=<id>`). It says `ready` once the example has mounted:
-    the flow's engine is created in its root's effect and measures its nodes in the next task, so it
-    waits two frames, and the site shows the frame with the nodes measured and the edges drawn. A
-    frame the browser does not render gets no animation frames, so a timeout sends it anyway. An
-    example that throws shows its error (a boundary), and says `ready` too.
+    One example on the whole viewport (`?id=<id>`), as examples/react's embed renders it. It says
+    `ready` once the example is in the document and two frames have passed, so the site shows the
+    frame already painted. A frame the browser does not render (a host that hides it with
+    `display: none`) gets no animation frames, so a timeout sends it anyway. An example that throws
+    shows its error (a boundary), and says `ready` too. An example whose layout is `flow` (its
+    metadata) sizes the frame: it reports its content's height.
 -->
 <script lang="ts">
     import { postReady, reportHeight } from "examples-shared/embed/messages";

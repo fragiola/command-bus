@@ -27,10 +27,9 @@ import "./styles.css";
 const READY_TIMEOUT_MS = 500;
 
 /**
- * Says `ready` once the example has mounted: the flow's engine is created in its root's `onMounted`
- * and measures its nodes in the next task, so it waits two frames, and the site shows the frame with
- * the nodes measured and the edges drawn. A frame the browser does not render gets no animation
- * frames, so a timeout sends it anyway.
+ * Says `ready` once the example has mounted and the browser has had two frames to paint it, so the
+ * site shows the frame with the example drawn. A frame the browser does not render (a host that
+ * hides it with `display: none`) gets no animation frames, so a timeout sends it anyway.
  */
 const Ready = defineComponent({
     name: "EmbedReady",
@@ -61,7 +60,8 @@ const Embed = defineComponent({
     props: { id: { type: String, required: true } },
     setup(props) {
         const loader = LOADERS[props.id];
-        const flow = loader?.layout === "flow";
+        // `layout: "flow"` in an example's metadata: the frame grows with the content
+        const grows = loader?.layout === "flow";
         const content = ref<HTMLElement | null>(null);
         const error = ref<Error | null>(null);
         let sent = false;
@@ -69,7 +69,7 @@ const Embed = defineComponent({
             if (sent) return;
             sent = true;
             postReady(props.id);
-            if (flow && content.value) reportHeight(props.id, content.value);
+            if (grows && content.value) reportHeight(props.id, content.value);
         };
         // the example resolves before `Ready` mounts: it renders inside a suspense-free async
         // component, and `Ready` waits for it to be shown
@@ -142,7 +142,7 @@ const stage = document.getElementById("root");
 if (stage) {
     const id = new URLSearchParams(location.search).get("id");
     if (id && LOADERS[id]?.layout === "flow") {
-        // a flow example sizes the frame: the stage takes its content's height
+        // such an example sizes the frame: the stage takes its content's height
         stage.style.height = "auto";
         stage.style.gridTemplate = "auto / minmax(0, 1fr)";
     }

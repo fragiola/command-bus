@@ -1,4 +1,4 @@
-/* Copied from examples/react/src/styles/palettes/rose.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it (tests/vendored.test.ts compares them). */
+/* Kept identical to examples/react/src/styles/palettes/rose.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it. */
 /* Rose — a chromatic palette, hue ~345. Deliberately kept distinct from
    danger (hue ~25): 345 reads as pink/magenta, not as an error state. The
    chroma is held a touch lower than danger's so the two never collapse to

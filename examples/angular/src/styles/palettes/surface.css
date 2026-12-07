@@ -1,4 +1,4 @@
-/* Copied from examples/react/src/styles/palettes/surface.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it (tests/vendored.test.ts compares them). */
+/* Kept identical to examples/react/src/styles/palettes/surface.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it. */
 /* Surface — the floor of the app.
    The neutral palette that everything else sits on. Both themes declare all
    six roles; the palette class declares and paints nothing (architecture.md

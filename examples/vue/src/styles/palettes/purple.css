@@ -1,4 +1,4 @@
-/* Copied from examples/react/src/styles/palettes/purple.css (vendored there from the Fragiola UI registry). Do not edit: copy it again after examples/react re-vendors it (tests/vendored.test.ts compares them). */
+/* Copied from examples/react/src/styles/palettes/purple.css (vendored there from the Fragiola UI registry). Do not edit: the styles are kept identical to examples/react/src/styles; copy it again after examples/react re-vendors it. */
 /* Purple — a chromatic palette, hue ~300. The colour IS the element. Both
    themes declare all six roles. */
 
