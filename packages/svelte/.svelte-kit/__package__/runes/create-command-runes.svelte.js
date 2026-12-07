@@ -1,6 +1,7 @@
 import { untrack } from "svelte";
 import { createSubscriber } from "svelte/reactivity";
-const read = (value) => typeof value === "function" ? value() : value;
+
+const read = (value) => (typeof value === "function" ? value() : value);
 /** Svelte bindings of one bus. Create them once, next to the bus. */
 export function createCommandRunes(command) {
     const { transitions, instances } = command;
@@ -10,7 +11,9 @@ export function createCommandRunes(command) {
         const current = $derived(key());
         // Subscribed while an effect (a template, a `$derived` in use) reads `current`, so a
         // server render, which has no effects, never subscribes.
-        const track = $derived(createSubscriber((update) => subscribe(current, update)));
+        const track = $derived(
+            createSubscriber((update) => subscribe(current, update)),
+        );
         return {
             get current() {
                 track();
@@ -42,7 +45,11 @@ export function createCommandRunes(command) {
      * getter of the key.
      */
     function useTransition(key) {
-        return follow(() => transitions.key(read(key)), transitions.has, transitions.on);
+        return follow(
+            () => transitions.key(read(key)),
+            transitions.has,
+            transitions.on,
+        );
     }
     /** The instances of a domain that currently have handlers registered. */
     function useInstances(domain) {
