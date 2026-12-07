@@ -1,0 +1,113 @@
+---
+title: createCommand
+description: The factory of a bus and the members it returns - actions, handle, dispatch, has, cancel, on, transitions and instances - with their signatures.
+---
+
+`createCommand<Actions>()` creates a bus for an interface of actions. Every bus owns its handlers,
+transitions, instances and listeners: two buses share nothing.
+
+```ts
+import { type AsyncAction, type Command, createCommand } from "@fragiola/command-bus";
+
+interface Actions {
+    search: { run: AsyncAction<string, string[]> };
+}
+
+const command: Command<Actions> = createCommand<Actions>();
+```
+
+It takes no argument. The interface exists only for the compiler: the bus has no runtime schema.
+
+## Members
+
+| member | signature | description |
+| --- | --- | --- |
+| `actions` | `Actions` | the typed proxy: `actions.domain.action(payload, config)` is `dispatch("domain.action", payload, config)` |
+| `handle` | `(command, handler, config?) => Dispose` | registers the handler of a command, replacing any previous one |
+| `dispatch` | `(command, ...args) => ReturnType<action>` | calls a command by name, with the exact signature of its action |
+| `has` | `(command, target?: { instanceId?: string }) => boolean` | whether a handler is registered |
+| `cancel` | `(command?, target?: CancelTarget) => number` | aborts running and waiting calls; returns how many |
+| `on` | `(listener: CommandListener) => Dispose` | observes every command |
+| `transitions` | `Transitions` | [the transition store](/docs/api/stores) |
+| `instances` | `Instances` | [the instance registry](/docs/api/stores) |
+
+`Dispose` is `() => void`.
+
+## handle
+
+```ts
+const dispose = command.handle(
+    "search.run",
+    async (term, { signal }) => search(term, signal),
+    { concurrency: "latest", debounce: 300 },
+);
+```
+
+The handler is `(payload, context: HandlerContext) => result`, typed from the action
+(`HandlerOf<Action>`): a `Handler` may return a value or a promise, a `SyncHandler` returns the
+value.
+
+| `HandlerContext` | type | description |
+| --- | --- | --- |
+| `command` | `string` | the name of the command |
+| `instanceId` | `string \| undefined` | the instance of a scoped action |
+| `signal` | `AbortSignal` | aborted when the run is superseded, cancelled, timed out or disposed |
+
+The config (`HandleConfig<Action>`) depends on the action; `HandleArgs<Action>` makes the
+argument required when a field of it is.
+
+| field | for | description |
+| --- | --- | --- |
+| `sync: true` | sync actions, required | marks the handler as synchronous |
+| `instanceId` | scoped actions, required | the instance this handler answers for |
+| `meta` | any | `InstanceMeta`: `{ label?: string; [key: string]: unknown }`, shown by the instance registry |
+| `concurrency`, `debounce`, `throttle`, `timeout` | async actions | `RunOptions`, the defaults of the command ([Action types and options](/docs/api/actions)) |
+| `lane` | async actions | `string`, or `(payload, { command, instanceId }) => string` |
+
+`HandleOptions<Payload>` is `RunOptions` plus `lane`.
+
+## dispatch
+
+```ts
+await command.dispatch("search.run", "fruit", { timeout: 5000 });
+```
+
+The arguments and the return are those of the action at that path: `ActionPath<Actions>` is the
+union of the names, `ActionAt<Actions, Path>` the action at one.
+
+## has
+
+```ts
+command.has("search.run");
+command.has("content.show", { instanceId: "left" });
+```
+
+## cancel
+
+```ts
+command.cancel("search.run"); // one command
+command.cancel("content.show", { instanceId: "left" }); // one instance
+command.cancel(undefined, { lane: "form" }); // one lane
+command.cancel(); // the whole bus
+```
+
+`CancelTarget` is `{ instanceId?: string; lane?: string }`. The aborted calls reject with the
+reason `cancelled`.
+
+## on
+
+```ts
+const stop = command.on((event: CommandEvent) => console.debug(event.type, event.command));
+```
+
+| `CommandEvent` | type |
+| --- | --- |
+| `type` | `"start" \| "success" \| "error" \| "abort" \| "unhandled" \| "replaced"` |
+| `command` | `string` |
+| `instanceId` | `string \| undefined` |
+| `payload` | `unknown`, optional |
+| `result` | `unknown`, on `success` |
+| `error` | `unknown`, on `error` and `abort` |
+| `reason` | `AbortReason`, on `abort` |
+
+See [Events](/docs/concepts/events).

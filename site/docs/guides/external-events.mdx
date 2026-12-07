@@ -1,0 +1,80 @@
+---
+title: Realtime and external events
+description: Dispatch by name when a command arrives from a WebSocket, a server event or an assistant's tool call, and validate what comes from outside.
+---
+
+Application code dispatches through `actions`. An event that arrives from outside has no such
+call site: it has a name and a payload. That is what `command.dispatch` is for.
+
+## A WebSocket
+
+```ts
+interface Actions {
+    chat: {
+        messages: { receive: ScopedAsyncAction<Message> };
+    };
+    presence: { update: AsyncAction<Presence> };
+}
+
+socket.addEventListener("message", (event) => {
+    const message = JSON.parse(event.data);
+
+    if (message.type === "chat.message") {
+        command.dispatch("chat.messages.receive", message.payload, { instanceId: message.roomId });
+    }
+    if (message.type === "presence") {
+        command.dispatch("presence.update", message.payload);
+    }
+});
+```
+
+`dispatch` has the exact signature of the action: the same payload type, the same required
+`instanceId` for a scoped action, the same return.
+
+<Callout type="warn">
+The bus checks types at compile time only. Data that comes from the network is not typed: validate
+it before dispatching, and map external names to commands explicitly, as above, instead of
+dispatching whatever name arrives.
+</Callout>
+
+## Is anyone listening?
+
+A room that is not on the screen has no handler. `command.has` tells before dispatching, and the
+`unhandled` event tells after:
+
+```ts
+if (command.has("chat.messages.receive", { instanceId: roomId })) {
+    command.dispatch("chat.messages.receive", payload, { instanceId: roomId });
+} else {
+    unread.increment(roomId);
+}
+```
+
+## An assistant's tools
+
+A tool call is the same shape: a name the model chose from a list, and arguments. Keep the list
+explicit:
+
+```ts
+const TOOLS = {
+    add_to_cart: (input: { productId: string }) => actions.cart.add(input.productId),
+    open_modal: (input: { name: string }) => actions.modal.open(input.name),
+};
+```
+
+Because the assistant goes through the same commands as the buttons, it gets the same policies:
+a `drop` on `order.submit` protects against a duplicated tool call exactly as it protects against
+a double click.
+
+## Stopping with the source
+
+Pass a signal to tie calls to the life of their source:
+
+```ts
+const controller = new AbortController();
+socket.addEventListener("close", () => controller.abort());
+
+command.dispatch("presence.update", payload, { signal: controller.signal });
+```
+
+Calls aborted this way reject with the reason `signal`.

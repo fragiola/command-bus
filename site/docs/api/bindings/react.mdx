@@ -1,0 +1,71 @@
+---
+title: React bindings
+description: createCommandHooks and the three hooks it returns - useHandle, useTransition and useInstances - with their rules for registration and rendering.
+---
+
+`@fragiola/command-bus-react` re-exports the core and adds `createCommandHooks`.
+
+```ts title="command.ts"
+import { createCommand, createCommandHooks } from "@fragiola/command-bus-react";
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandHooks(command);
+```
+
+Call it once, at module level, next to the bus: the hooks then keep one identity for the life of
+the app.
+
+## useHandle
+
+`useHandle(command, handler, config?)` registers a handler for as long as the component is
+mounted. Its arguments are those of [`command.handle`](/docs/api/create-command).
+
+```tsx
+function Cart() {
+    const [items, setItems] = useState<Product[]>([]);
+
+    useHandle("cart.add", (product) => setItems([...items, product]));
+
+    return <CartList items={items} />;
+}
+```
+
+- **The handler is always the latest.** It may close over state and props; no `useCallback`.
+- **It registers once**, and again only when the command or the `instanceId` changes.
+- **The other options are read when it registers.** Changing `concurrency`, `debounce` or `meta`
+  between renders has no effect.
+- **It registers in the layout phase**, before any passive effect runs: a component may dispatch
+  from its own `useEffect` to a handler mounted in the same commit, wherever that handler sits in
+  the tree.
+- It disposes on unmount, which aborts its calls in flight. Under Strict Mode the double mount
+  registers, disposes and registers again.
+
+## useTransition
+
+`useTransition(key: unknown): boolean` is whether work under a
+[transition key](/docs/concepts/transitions) is executing.
+
+```tsx
+const saving = useTransition(["todo.save", todo.id]);
+```
+
+The component re-renders only when that key starts or stops executing. The key is compared by
+its serialized form, so an array literal in render is fine.
+
+## useInstances
+
+`useInstances(domain: string): readonly Instance[]` lists the
+[instances](/docs/concepts/scoped-actions) of a domain.
+
+```tsx
+const panels = useInstances("content");
+```
+
+The array is the same object until the domain changes.
+
+## Server rendering
+
+Handlers register in an effect, so nothing registers on the server. `useTransition` renders
+`false` and `useInstances` an empty list there and during hydration. In a framework with server
+components, use the hooks from a file that starts with `"use client"`.

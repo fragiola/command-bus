@@ -1,0 +1,66 @@
+---
+title: Transitions
+description: Know whether a command is executing, from the moment a call is accepted until it settles, under a default key or one you choose.
+---
+
+A **transition** answers "is this executing?". Every async call is tracked under a key, and the
+key is true while at least one call under it is pending.
+
+```ts
+command.transitions.isExecuting(["counter.reset"]); // boolean
+
+const stop = command.transitions.subscribe(["counter.reset"], () => {
+    button.disabled = command.transitions.isExecuting(["counter.reset"]);
+});
+```
+
+In a component, the bindings give the same value as reactive state: `useTransition(key)` in
+React, Vue and Svelte, `injectTransition(key)` in Angular.
+
+## The lifetime of a transition
+
+A transition is true from the moment a call is **accepted**, time spent debounced or queued
+included, until its promise settles. It turns false at cancellation time, not when an aborted
+handler finally returns. Calls are counted: two pending calls under one key keep it true until
+both settle.
+
+A call rejected by `drop` and a command without a handler never start one.
+
+## Keys
+
+| call | default key |
+| --- | --- |
+| an action | `[command]`, for example `["counter.reset"]` |
+| a scoped action | `[command, instanceId]`, for example `["content.show", "left"]` |
+
+The `transition` option of a dispatch replaces the key, or skips tracking:
+
+```ts
+actions.todos.save(todo, { transition: ["todos", todo.id] }); // one key per todo
+actions.todos.refresh(undefined, { transition: ["todos", "list"] });
+actions.analytics.track(event, { transition: false }); // not tracked
+```
+
+A key is any JSON value, compared by its serialized form: two arrays with the same content are
+the same key.
+
+## Manual transitions
+
+Work that does not go through a command can use the same store:
+
+```ts
+command.transitions.start(["upload", file.name]);
+try {
+    await upload(file);
+} finally {
+    command.transitions.done(["upload", file.name]);
+}
+```
+
+## Fine-grained by design
+
+A subscriber is notified only when its own key starts or stops executing, never for other keys
+and never for a second call under a key that is already true. Three hundred components watching
+three hundred keys cost a dispatch nothing.
+
+Sync actions are not tracked: they finish before anything could observe them.

@@ -1,0 +1,71 @@
+---
+title: High-frequency updates
+description: Keep sliders, color pickers and drags instant by splitting the interaction into a sync action for the preview and a debounced async one to commit.
+---
+
+A slider fires dozens of events per second. If each one is a promise, a transition and a request,
+the thumb lags behind the pointer. Split the interaction in two actions.
+
+<Example id="color-picker" />
+
+## Two actions
+
+```ts
+import { type AsyncAction, createCommand, type SyncAction } from "@fragiola/command-bus";
+
+interface Actions {
+    color: {
+        preview: SyncAction<number>; // what the user must see now
+        commit: AsyncAction<number, string>; // what can wait
+    };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+```
+
+## Two handlers
+
+```ts
+command.handle("color.preview", (hue) => setHue(hue), { sync: true });
+
+command.handle("color.commit", (hue, { signal }) => api.saveColor(hue, { signal }), {
+    debounce: 300,
+    concurrency: "latest",
+});
+```
+
+## One event
+
+```ts
+function onInput(hue: number) {
+    actions.color.preview(hue); // same frame as the input event
+    actions.color.commit(hue); // once, after the drag pauses
+}
+```
+
+The preview is a map lookup and a function call: no promise, no transition, no bookkeeping. The
+commit runs once per pause, and `latest` aborts a save that a newer one made stale.
+
+## When the preview itself is heavy
+
+If the update is too expensive to run on every event (a layout of many nodes, a canvas redraw),
+make it async with a frame throttle: at most one run per animation frame, always with the last
+payload.
+
+```ts
+command.handle("canvas.pan", (offset) => redraw(offset), { throttle: "frame" });
+```
+
+## Rules of a sync handler
+
+- It never awaits and never calls an API.
+- It takes no `concurrency`, `debounce`, `throttle` or `timeout`: the types reject them.
+- It is not tracked by transitions.
+
+## Keep the subscribers narrow
+
+A fast dispatch still re-renders whatever reads the state it changes. Keep the state of a
+high-frequency value in the component that shows it, and let the transition and instance
+subscriptions do their part: they notify per key, so a hundred unrelated `useTransition` calls on
+the page add nothing to a drag.

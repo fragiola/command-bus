@@ -1,0 +1,113 @@
+{
+    "sections": [
+        {
+            "label": "Getting started",
+            "pages": [
+                {
+                    "label": "Introduction",
+                    "path": "getting-started/introduction"
+                },
+                {
+                    "label": "Installation",
+                    "path": "getting-started/installation"
+                },
+                {
+                    "label": "Your first command",
+                    "path": "getting-started/first-command"
+                }
+            ]
+        },
+        {
+            "label": "Concepts",
+            "collapsible": true,
+            "pages": [
+                {
+                    "label": "Actions and commands",
+                    "path": "concepts/actions-and-commands"
+                },
+                {
+                    "label": "Scoped actions and instances",
+                    "path": "concepts/scoped-actions"
+                },
+                {
+                    "label": "Sync and async actions",
+                    "path": "concepts/sync-and-async"
+                },
+                {
+                    "label": "Concurrency and lanes",
+                    "path": "concepts/concurrency"
+                },
+                { "label": "Cancellation", "path": "concepts/cancellation" },
+                { "label": "Rate control", "path": "concepts/rate-control" },
+                { "label": "Transitions", "path": "concepts/transitions" },
+                { "label": "Events", "path": "concepts/events" }
+            ]
+        },
+        {
+            "label": "Guides",
+            "collapsible": true,
+            "pages": [
+                {
+                    "label": "Search as you type",
+                    "path": "guides/search-as-you-type"
+                },
+                { "label": "Autosave", "path": "guides/autosave" },
+                {
+                    "label": "High-frequency updates",
+                    "path": "guides/high-frequency-updates"
+                },
+                {
+                    "label": "Realtime and external events",
+                    "path": "guides/external-events"
+                },
+                {
+                    "label": "Organizing handles in an app",
+                    "path": "guides/organizing-handles"
+                },
+                { "label": "Testing", "path": "guides/testing" }
+            ]
+        },
+        {
+            "label": "API: core (@fragiola/command-bus)",
+            "collapsible": true,
+            "pages": [
+                { "label": "createCommand", "path": "api/create-command" },
+                { "label": "Action types and options", "path": "api/actions" },
+                { "label": "CommandAborted", "path": "api/errors" },
+                { "label": "Transitions and instances", "path": "api/stores" }
+            ]
+        },
+        {
+            "label": "API: bindings",
+            "collapsible": true,
+            "pages": [
+                {
+                    "label": "React (@fragiola/command-bus-react)",
+                    "path": "api/bindings/react"
+                },
+                {
+                    "label": "Vue (@fragiola/command-bus-vue)",
+                    "path": "api/bindings/vue"
+                },
+                {
+                    "label": "Angular (@fragiola/command-bus-angular)",
+                    "path": "api/bindings/angular"
+                },
+                {
+                    "label": "Svelte (@fragiola/command-bus-svelte)",
+                    "path": "api/bindings/svelte"
+                }
+            ]
+        },
+        {
+            "label": "More",
+            "pages": [
+                {
+                    "label": "Found a problem?",
+                    "href": "https://github.com/fragiola/command-bus/issues",
+                    "external": true
+                }
+            ]
+        }
+    ]
+}

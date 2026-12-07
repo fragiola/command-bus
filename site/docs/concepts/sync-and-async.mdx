@@ -1,0 +1,71 @@
+---
+title: Sync and async actions
+description: Async actions return a promise and are tracked and arbitrated by the bus; sync actions run in the caller's stack for updates that cannot wait.
+---
+
+An action is either async or sync, and the difference is in its type.
+
+| | async (`AsyncAction`, `ScopedAsyncAction`) | sync (`SyncAction`, `ScopedSyncAction`) |
+| --- | --- | --- |
+| returns | a promise of the handler's result | the handler's value, directly |
+| handler | may be async or not | must not be async |
+| concurrency, lanes, rate control, timeout | yes | no |
+| transitions | tracked | not tracked |
+| cancellation | yes | nothing to cancel |
+| cost of a dispatch | a promise and the bookkeeping of its lane | one map lookup and the call |
+
+## Async actions
+
+The default choice. Even when the handler is a one-line state update, the call returns a promise,
+so a handler can become a request later without touching its callers.
+
+```ts
+interface Actions {
+    todos: { save: AsyncAction<Todo, Todo> };
+}
+
+command.handle("todos.save", (todo, { signal }) => api.todos.save(todo, { signal }), {
+    concurrency: "queue",
+});
+
+const saved = await actions.todos.save(todo);
+```
+
+## Sync actions
+
+For updates that must land in the same frame as the event that caused them: dragging, sliders,
+color pickers, pointer tracking. The handler is registered with `sync: true`, which the types
+require:
+
+```ts
+interface Actions {
+    color: { preview: SyncAction<number> };
+}
+
+command.handle("color.preview", (hue) => swatch.paint(hue), { sync: true });
+
+actions.color.preview(210); // runs now; returns what the handler returns
+```
+
+A sync handler never awaits, calls an API or starts a transition. When part of the work can wait,
+split the interaction in two actions: a sync one for what the user must see now and an async one,
+debounced, for the rest ([High-frequency updates](/docs/guides/high-frequency-updates)).
+
+<Example id="color-picker" />
+
+### By design
+
+- **A rate-limited action cannot be sync.** Debounce and throttle defer the call, so there is no
+  value to return in the caller's stack.
+- **A sync action that never had a handler returns a promise.** The bus has no runtime schema: it
+  learns that a command is sync when its handler is registered. Dispatched before that, it gets
+  the answer of any command without a handler, a promise resolved with `undefined`. Once a handler
+  was registered, even if it was disposed later, the call returns `undefined`.
+
+## Why a dispatch is cheap
+
+- `actions` creates one proxy per path and caches it; a dispatch builds no string.
+- Handlers are found by map lookups on the command and the `instanceId`.
+- Events cost nothing while `command.on` has no listener.
+- Transition and instance subscribers are notified per key, only when their own key changes.
+- A lane exists only while it is busy.

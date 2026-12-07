@@ -1,0 +1,204 @@
+---
+title: Organizing handles in an app
+description: One bus per app, actions declared by the feature that owns them, handlers in handle components, and the rules that keep commands predictable.
+---
+
+The bus does not impose a structure. This is the one that has held up in applications: every
+interaction is a command, and the logic of a command lives in a **handle**, a component whose job
+is to register handlers.
+
+## One bus
+
+Create the bus and its bindings once and import them everywhere. A second bus is a second set of
+handlers, transitions and instances that knows nothing of the first.
+
+<Framework name="react">
+
+```ts title="src/lib/command/index.ts"
+import { createCommand, createCommandHooks } from "@fragiola/command-bus-react";
+import type { Actions } from "./global";
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandHooks(command);
+```
+
+</Framework>
+
+<Framework name="vue">
+
+```ts title="src/lib/command/index.ts"
+import { createCommand, createCommandComposables } from "@fragiola/command-bus-vue";
+import type { Actions } from "./global";
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandComposables(command);
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts title="src/lib/command/index.ts"
+import { createCommand, createCommandInjectors } from "@fragiola/command-bus-angular";
+import type { Actions } from "./global";
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { injectHandle, injectTransition, injectInstances } = createCommandInjectors(command);
+```
+
+</Framework>
+
+<Framework name="svelte">
+
+```ts title="src/lib/command/index.ts"
+import { createCommand, createCommandRunes } from "@fragiola/command-bus-svelte";
+import type { Actions } from "./global";
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandRunes(command);
+```
+
+</Framework>
+
+## Actions belong to their feature
+
+The global interface starts empty, and each feature adds its own actions by module augmentation.
+Nobody edits a central list.
+
+```ts title="src/lib/command/global.ts"
+// biome-ignore lint/suspicious/noEmptyInterface: features extend it
+export interface Actions {}
+```
+
+```ts title="src/features/modal/types.ts"
+import type { AsyncAction } from "@fragiola/command-bus";
+
+declare module "#/lib/command/global" {
+    interface Actions {
+        modal: {
+            open: AsyncAction<OpenModalPayload>;
+            close: AsyncAction;
+            confirm: AsyncAction<ConfirmPayload, boolean>;
+        };
+    }
+}
+```
+
+## Where a handle lives
+
+Ask who owns the context of the command.
+
+| context | example | folder |
+| --- | --- | --- |
+| shared by the whole app | a modal, toasts | `src/components/handles/<domain>/` |
+| one feature | the chatbot's messages | `src/features/<feature>/components/handles/<domain>/` |
+| several instances at once | each dashboard's filters | the feature that owns the instances, with scoped actions |
+
+The actions of a domain and its handle stay together in that folder.
+
+## A handle
+
+<Framework name="react">
+
+```tsx title="src/features/pipeline/components/handles/pipeline/pipeline-handle.tsx"
+import type { HandlerContext } from "@fragiola/command-bus-react";
+
+export function PipelineHandle({ instanceId }: { instanceId: string }) {
+    async function handleAdd(payload: AddPipelinePayload, { signal }: HandlerContext) {
+        await api.pipelines.add(payload, { signal });
+    }
+
+    useHandle("pipeline.add", handleAdd, { instanceId, concurrency: "queue" });
+
+    return null;
+}
+```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue title="src/features/pipeline/components/handles/pipeline/pipeline-handle.vue"
+<script setup lang="ts">
+import type { HandlerContext } from "@fragiola/command-bus-vue";
+
+const props = defineProps<{ instanceId: string }>();
+
+async function handleAdd(payload: AddPipelinePayload, { signal }: HandlerContext) {
+    await api.pipelines.add(payload, { signal });
+}
+
+useHandle("pipeline.add", handleAdd, () => ({
+    instanceId: props.instanceId,
+    concurrency: "queue",
+}));
+</script>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts title="src/features/pipeline/handles/pipeline-handle.ts"
+@Directive({ selector: "[appPipelineHandle]" })
+export class PipelineHandle {
+    readonly instanceId = input.required<string>({ alias: "appPipelineHandle" });
+
+    constructor() {
+        injectHandle(
+            "pipeline.add",
+            (payload, { signal }) => api.pipelines.add(payload, { signal }),
+            () => ({ instanceId: this.instanceId(), concurrency: "queue" as const }),
+        );
+    }
+}
+```
+
+</Framework>
+
+<Framework name="svelte">
+
+```svelte title="src/features/pipeline/components/handles/pipeline/pipeline-handle.svelte"
+<script lang="ts">
+    import type { HandlerContext } from "@fragiola/command-bus-svelte";
+
+    let { instanceId }: { instanceId: string } = $props();
+
+    async function handleAdd(payload: AddPipelinePayload, { signal }: HandlerContext) {
+        await api.pipelines.add(payload, { signal });
+    }
+
+    useHandle("pipeline.add", handleAdd, () => ({ instanceId, concurrency: "queue" }));
+</script>
+```
+
+</Framework>
+
+A handle may register several related commands, and may render: a modal handle owns the modal's
+content and renders the modal.
+
+## Rules
+
+- Handlers are registered through the bindings, in handles. `command.handle` is for code outside
+  a component, which then disposes what it returns.
+- Dispatch through `actions`. `command.dispatch` is for events that arrive with a name
+  ([Realtime and external events](/docs/guides/external-events)).
+- Declare `concurrency` on the handler of every command that calls an API, and pass `signal` to
+  every `fetch`.
+- One command has one handler per instance.
+- The options of a handler are read when it registers: do not compute `concurrency` or `debounce`
+  from state.
+- Use sync actions only for high-frequency updates.
+- The list of instances is for discovery, not for dispatching.
+
+## Before adding a command
+
+- Is the context shared, a feature's, or one instance of many?
+- Is it async, scoped, or sync?
+- What happens when it is called twice?
+- Does the handler pass `signal` to its cancellable work?
+- Does the interface need its transition?

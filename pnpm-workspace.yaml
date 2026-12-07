@@ -1,0 +1,22 @@
+packages:
+  # the core (@fragiola/command-bus) and one bindings package per framework
+  - "packages/*"
+  # the site export (fragiola.com): one embed app per framework, and what they share
+  - "examples/*"
+  - "site"
+
+# Dependencies allowed to run install scripts (pnpm refuses an ignored build script in CI).
+allowBuilds:
+  esbuild: true
+  # the Angular tools' native helpers (packages/angular): their prebuilt binaries come as optional
+  # dependencies, so their install scripts (node-gyp fallbacks) never need to run
+  "@parcel/watcher": false
+  lmdb: false
+  msgpackr-extract: false
+
+# @analogjs/vite-plugin-angular imports `typescript` without declaring it: as a peer, it gets the
+# TypeScript of the Angular package that installs it, not the workspace's TypeScript 7
+packageExtensions:
+  "@analogjs/vite-plugin-angular":
+    peerDependencies:
+      typescript: "*"

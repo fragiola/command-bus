@@ -1,0 +1,63 @@
+---
+title: Transitions and instances
+description: The two stores of a bus - whether a key is executing, and which instances of a domain are mounted - with their members and subscription rules.
+---
+
+A bus exposes two small stores. The bindings wrap them in each framework's reactive state; use
+them directly outside a component.
+
+## command.transitions
+
+`Transitions`: whether work tracked under a key is executing
+([Transitions](/docs/concepts/transitions)).
+
+| member | signature | description |
+| --- | --- | --- |
+| `isExecuting` | `(key: unknown) => boolean` | whether at least one call under the key is pending |
+| `subscribe` | `(key: unknown, listener: () => void) => Dispose` | called when the key starts or stops executing |
+| `start` | `(key: unknown) => void` | a manual transition, for work that is not a command |
+| `done` | `(key: unknown) => void` | ends one `start` |
+| `key` | `(key: unknown) => string` | serializes a key once, for `has` and `on` |
+| `has` | `(serializedKey: string) => boolean` | `isExecuting` for a serialized key |
+| `on` | `(serializedKey: string, listener: () => void) => Dispose` | `subscribe` for a serialized key |
+
+```ts
+const key = command.transitions.key(["todo.save", todo.id]);
+
+const stop = command.transitions.on(key, () => {
+    row.busy = command.transitions.has(key);
+});
+```
+
+`key`, `has` and `on` exist for hot paths: a subscriber that reads often serializes its key once
+instead of on every read. `transitionKey(key)` is the same serialization as a standalone export.
+
+`start` and `done` are counted: every `start` needs its `done`.
+
+## command.instances
+
+`Instances`: the instances of a domain that have handlers registered
+([Scoped actions and instances](/docs/concepts/scoped-actions)).
+
+| member | signature | description |
+| --- | --- | --- |
+| `get` | `(domain: string) => readonly Instance[]` | the instances, referentially stable until the domain changes |
+| `subscribe` | `(domain: string, listener: () => void) => Dispose` | called when an instance of the domain appears or leaves |
+
+| `Instance` | type | description |
+| --- | --- | --- |
+| `id` | `string` | the `instanceId` |
+| `label` | `string`, optional | the `label` of its `meta` |
+| `meta` | `InstanceMeta`, optional | what the handler registered: `{ label?: string; [key: string]: unknown }` |
+
+```ts
+const panels = command.instances.get("content");
+```
+
+The domain is the first segment of a command's name. An instance is listed while at least one of
+its handlers is registered. The lists are shared with every reader: do not mutate them.
+
+## Subscribers that throw
+
+A listener of either store that throws never breaks a command: the error is reported as an
+unhandled rejection and the other listeners still run.

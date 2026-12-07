@@ -1,0 +1,79 @@
+{
+    "name": "@fragiola/command-bus-svelte",
+    "version": "0.0.0",
+    "description": "Svelte runes for Fragiola Command Bus: register a handler for the life of a component, and read transitions and instances reactively, over the typed, framework-free bus.",
+    "keywords": [
+        "command-bus",
+        "commands",
+        "actions",
+        "svelte",
+        "runes",
+        "typescript"
+    ],
+    "license": "MIT",
+    "type": "module",
+    "author": {
+        "name": "Mauro de Souza",
+        "email": "maurodesouza.me@gmail.com",
+        "url": "https://github.com/maurodesouza"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/fragiola/command-bus.git",
+        "directory": "packages/svelte"
+    },
+    "homepage": "https://fragiola.com/command-bus",
+    "bugs": {
+        "url": "https://github.com/fragiola/command-bus/issues"
+    },
+    "sideEffects": false,
+    "svelte": "./dist/index.js",
+    "exports": {
+        ".": {
+            "@fragiola/source": "./src/index.ts",
+            "types": "./dist/index.d.ts",
+            "svelte": "./dist/index.js",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "!dist/**/*.test.*",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE"
+    ],
+    "publishConfig": {
+        "exports": {
+            ".": {
+                "types": "./dist/index.d.ts",
+                "svelte": "./dist/index.js",
+                "default": "./dist/index.js"
+            },
+            "./package.json": "./package.json"
+        }
+    },
+    "scripts": {
+        "build": "svelte-package --input src --output dist --tsconfig tsconfig.build.json",
+        "typecheck": "svelte-check --tsconfig tsconfig.json --fail-on-warnings",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@fragiola/command-bus": "workspace:*"
+    },
+    "peerDependencies": {
+        "svelte": "^5.29.0"
+    },
+    "devDependencies": {
+        "@sveltejs/package": "3.0.2",
+        "@sveltejs/vite-plugin-svelte": "7.3.1",
+        "@testing-library/svelte": "5.4.2",
+        "jsdom": "31.0.1",
+        "svelte": "5.57.3",
+        "svelte-check": "4.7.8",
+        "typescript": "6.0.3",
+        "vite": "8.3.8",
+        "vitest": "5.1.1"
+    }
+}

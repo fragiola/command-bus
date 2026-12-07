@@ -1,0 +1,160 @@
+---
+title: Scoped actions and instances
+description: Give an action one handler per instance with instanceId, and discover which instances of a domain are mounted to build the interface around them.
+---
+
+Some commands belong to one of several things on the screen: this editor, that panel, the third
+dashboard. A **scoped action** has one handler per `instanceId`, and every call says which
+instance it is for.
+
+<Example id="scoped-content" />
+
+## Declaring and handling
+
+```ts
+import { createCommand, type ScopedAsyncAction } from "@fragiola/command-bus";
+
+interface Actions {
+    content: { show: ScopedAsyncAction<string> };
+}
+
+const command = createCommand<Actions>();
+
+command.handle("content.show", (text) => left.render(text), {
+    instanceId: "left",
+    meta: { label: "Left panel" },
+});
+command.handle("content.show", (text) => right.render(text), {
+    instanceId: "right",
+    meta: { label: "Right panel" },
+});
+
+await command.actions.content.show("Hello", { instanceId: "right" });
+```
+
+The compiler requires `instanceId` on both sides. A call for an instance that has no handler is
+a command without a handler: it resolves with `undefined` and emits `unhandled`.
+
+Everything the bus tracks is per instance: the concurrency lane, the default transition key
+(`[command, instanceId]`) and `command.cancel("content.show", { instanceId: "left" })`.
+
+## Discovering instances
+
+The first segment of the command is its **domain**. The bus keeps, per domain, the instances
+that have at least one handler registered:
+
+```ts
+command.instances.get("content");
+// [{ id: "left", label: "Left panel", meta: { label: "Left panel" } },
+//  { id: "right", label: "Right panel", meta: { label: "Right panel" } }]
+
+const stop = command.instances.subscribe("content", () => {
+    renderTargets(command.instances.get("content"));
+});
+```
+
+`meta` is yours: put there whatever the interface needs to present the instance. Its `label` is
+also copied to the instance's `label`.
+
+The list is referentially stable until the domain changes, and an instance stays listed until the
+last of its handlers is disposed. The bindings expose it as `useInstances("content")`
+(`injectInstances` in Angular), which re-renders only when that domain changes.
+
+<Callout type="info">
+The list of instances is for discovery: a menu of targets, a "send to" picker. To call a
+command, dispatch through `actions` with the `instanceId` you already have.
+</Callout>
+
+## A reactive instanceId
+
+In a component the `instanceId` usually comes from a prop. The bindings register the handler
+again when it changes:
+
+<Framework name="react">
+
+```tsx
+function Panel({ id, label }: { id: string; label: string }) {
+    const [text, setText] = useState("Nothing yet");
+
+    useHandle("content.show", (next) => setText(next), { instanceId: id, meta: { label } });
+
+    return <section aria-label={label}>{text}</section>;
+}
+```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { useHandle } from "./command";
+
+const props = defineProps<{ id: string; label: string }>();
+const text = ref("Nothing yet");
+
+useHandle(
+    "content.show",
+    (next) => {
+        text.value = next;
+    },
+    () => ({ instanceId: props.id, meta: { label: props.label } }),
+);
+</script>
+
+<template>
+    <section :aria-label="label">{{ text }}</section>
+</template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts
+@Component({
+    selector: "app-panel",
+    template: `<section [attr.aria-label]="label()">{{ text() }}</section>`,
+})
+export class Panel {
+    readonly id = input.required<string>();
+    readonly label = input.required<string>();
+    protected readonly text = signal("Nothing yet");
+
+    constructor() {
+        injectHandle("content.show", (next) => this.text.set(next), () => ({
+            instanceId: this.id(),
+            meta: { label: this.label() },
+        }));
+    }
+}
+```
+
+</Framework>
+
+<Framework name="svelte">
+
+```svelte
+<script lang="ts">
+    import { useHandle } from "./command";
+
+    let { id, label }: { id: string; label: string } = $props();
+    let text = $state("Nothing yet");
+
+    useHandle(
+        "content.show",
+        (next) => {
+            text = next;
+        },
+        () => ({ instanceId: id, meta: { label } }),
+    );
+</script>
+
+<section aria-label={label}>{text}</section>
+```
+
+</Framework>
+
+Only the command and the `instanceId` trigger a new registration. The other options, `meta`
+included, are read at that moment.

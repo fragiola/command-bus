@@ -1,0 +1,12 @@
+{
+    // TypeScript 6.0.3, pinned in this package only: svelte-check and svelte-package do not take
+    // TypeScript 7 yet.
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "types": ["svelte"],
+        "allowJs": true,
+        "checkJs": true,
+        "allowImportingTsExtensions": true
+    },
+    "include": ["src", "tests", "*.config.ts", "*.config.js"]
+}

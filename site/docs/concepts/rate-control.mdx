@@ -1,0 +1,50 @@
+---
+title: Rate control
+description: Debounce and throttle a command in milliseconds or animation frames, per lane or per dispatch, and how they combine with the concurrency policy.
+---
+
+Some commands are dispatched far more often than their work should run: on every keystroke, on
+every pointer move. Two options decide which of those calls actually reach the handler.
+
+| option | what runs |
+| --- | --- |
+| `debounce: ms` | only the last call, after a pause of `ms` without a new one |
+| `throttle: ms` | the first call at once, and the last one when the window of `ms` ends |
+| `throttle: "frame"` | the same, with one animation frame as the window |
+
+```ts
+command.handle("search.run", search, { debounce: 300, concurrency: "latest" });
+command.handle("canvas.pan", pan, { throttle: "frame" });
+
+actions.search.run(term, { debounce: 0 }); // this call only: run now
+```
+
+<Example id="search" />
+
+## What happens to the other calls
+
+A call discarded on the way rejects with `CommandAborted` and the reason `superseded`. As with any
+abort, a fire-and-forget call is silent and an awaited one is guarded with `isAborted`
+([Cancellation](/docs/concepts/cancellation)).
+
+The time a call spends waiting counts as executing: its [transition](/docs/concepts/transitions)
+is true from the moment the call is accepted.
+
+## Lanes and overrides
+
+- With a `lane` function, each lane has its own timer: debouncing the save of one todo never
+  delays another.
+- Rate options given on a dispatch **replace** the handler's for that call.
+- The gate runs **before** the concurrency policy. `{ debounce: 300, concurrency: "latest" }`
+  means: wait for a pause, then run, and abort the previous run if it is still in flight.
+
+## Frames outside a browser
+
+`throttle: "frame"` uses `requestAnimationFrame` where it exists. Where it does not (a server, a
+test without a DOM), the window is a timer of 16 ms.
+
+## Sync actions
+
+A sync action takes no rate option: a deferred call has no value to return in the caller's stack.
+When the handler itself is too heavy to run on every event, make the action async with
+`throttle: "frame"`: at most one run per frame, always with the last payload.

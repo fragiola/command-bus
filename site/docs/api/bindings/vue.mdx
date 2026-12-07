@@ -1,0 +1,82 @@
+---
+title: Vue bindings
+description: createCommandComposables and the three composables it returns - useHandle, useTransition and useInstances - with refs and getters as arguments.
+---
+
+`@fragiola/command-bus-vue` re-exports the core and adds `createCommandComposables`.
+
+```ts title="command.ts"
+import { createCommand, createCommandComposables } from "@fragiola/command-bus-vue";
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandComposables(command);
+```
+
+Call it once, next to the bus.
+
+## useHandle
+
+`useHandle(command, handler, config?)` registers a handler for the life of the component, or of
+the current effect scope outside a component. Its arguments are those of
+[`command.handle`](/docs/api/create-command); the command and the config may each be a ref or a
+getter.
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { useHandle } from "./command";
+
+const props = defineProps<{ id: string }>();
+const text = ref("Nothing yet");
+
+useHandle(
+    "content.show",
+    (next) => {
+        text.value = next;
+    },
+    () => ({ instanceId: props.id }),
+);
+</script>
+```
+
+- **In a component it registers before the mount**, so an `onMounted` anywhere in the tree may
+  dispatch to it. Outside a component it registers at once.
+- **It registers once**, and again only when the command or the `instanceId` changes.
+- **The other options, `meta` included, are read at that moment.**
+- The handler reads refs when it is called, so it always sees current state.
+- It disposes with the component or the scope, which aborts its calls in flight.
+
+## useTransition
+
+`useTransition(key): Readonly<ShallowRef<boolean>>` is whether work under a
+[transition key](/docs/concepts/transitions) is executing. The key may be a ref or a getter.
+
+```vue
+<script setup lang="ts">
+const saving = useTransition(() => ["todo.save", props.todo.id]);
+</script>
+
+<template>
+    <button type="button" :disabled="saving">Save</button>
+</template>
+```
+
+The ref changes only when that key starts or stops executing.
+
+## useInstances
+
+`useInstances(domain): Readonly<ShallowRef<readonly Instance[]>>` lists the
+[instances](/docs/concepts/scoped-actions) of a domain, which may be a ref or a getter.
+
+```ts
+const panels = useInstances("content");
+```
+
+The ref is shallow: Vue never proxies the lists, and the same array is kept until the domain
+changes.
+
+## Server rendering
+
+Nothing registers during a server render: `onBeforeMount` does not run there. `useTransition`
+and `useInstances` read the bus once and subscribe only on the client.

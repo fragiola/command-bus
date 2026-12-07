@@ -1,0 +1,52 @@
+---
+title: Introduction
+description: What the bus gives an application, what stays yours, and how actions, handlers, policies and transitions fit together before you write any code.
+---
+
+A command bus sits between the code that asks for something and the code that knows how to do
+it. A button calls `actions.cart.add(product)`; a handler registered somewhere else runs the
+logic. The two never import each other: they share one typed interface of actions.
+
+The bus gives you that connection, and everything that is tedious to write around it: what
+happens when a command is called again before it finished, cancellation, debounce and throttle,
+whether a command is executing, and a synchronous path for updates that must be instant. Your
+state, your requests and your components stay **yours**: the bus stores no application data and
+renders nothing.
+
+<Example id="counter" />
+
+## The pieces
+
+| piece | what it is |
+| --- | --- |
+| **Actions** | one TypeScript interface: every action with its payload and result |
+| **The bus** | `createCommand<Actions>()`: it owns the handlers, the transitions and the instances |
+| **`actions`** | a typed proxy: `actions.domain.action(payload)` dispatches `"domain.action"` |
+| **Handlers** | the logic of a command, registered with `command.handle` or a binding's `useHandle` |
+| **Policies** | `concurrency`, `lane`, `debounce`, `throttle`, `timeout`: declared on the handler or on a call |
+| **Transitions** | whether a command (or any key you choose) is executing |
+| **Instances** | which instances of a domain have handlers mounted now |
+
+## Core and bindings
+
+`@fragiola/command-bus` is the core: plain TypeScript, no dependency, no framework. It runs in a
+browser, on a server and in a worker.
+
+Each framework has a package of bindings that re-exports the core and adds three functions tied
+to the component lifecycle: one that registers a handler for as long as a component lives, one
+that reads a transition and one that lists instances.
+
+| framework | package | bindings |
+| --- | --- | --- |
+| React | `@fragiola/command-bus-react` | `createCommandHooks` |
+| Vue | `@fragiola/command-bus-vue` | `createCommandComposables` |
+| Angular | `@fragiola/command-bus-angular` | `createCommandInjectors` |
+| Svelte | `@fragiola/command-bus-svelte` | `createCommandRunes` |
+
+## Where to go next
+
+<Cards>
+<Card title="Installation" href="/docs/getting-started/installation" description="One package per framework, or the core alone." />
+<Card title="Your first command" href="/docs/getting-started/first-command" description="Declare, handle and dispatch a command." />
+<Card title="Concurrency and lanes" href="/docs/concepts/concurrency" description="What a second call does while the first is running." />
+</Cards>

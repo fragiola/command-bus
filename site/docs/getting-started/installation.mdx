@@ -1,0 +1,142 @@
+---
+title: Installation
+description: Install the React, Vue, Angular or Svelte package, which re-exports the core, or the core alone for code that runs outside a framework.
+---
+
+Install the package of your framework. It re-exports everything the core exports, so
+`createCommand`, the action types and `isAborted` come from the same import as the bindings.
+
+<Framework name="react">
+
+<Tabs items={["pnpm", "npm", "yarn"]}>
+<Tab value="pnpm">
+
+```bash
+pnpm add @fragiola/command-bus-react
+```
+
+</Tab>
+<Tab value="npm">
+
+```bash
+npm install @fragiola/command-bus-react
+```
+
+</Tab>
+<Tab value="yarn">
+
+```bash
+yarn add @fragiola/command-bus-react
+```
+
+</Tab>
+</Tabs>
+
+It needs `react` 19 as a peer.
+
+</Framework>
+
+<Framework name="vue">
+
+<Tabs items={["pnpm", "npm", "yarn"]}>
+<Tab value="pnpm">
+
+```bash
+pnpm add @fragiola/command-bus-vue
+```
+
+</Tab>
+<Tab value="npm">
+
+```bash
+npm install @fragiola/command-bus-vue
+```
+
+</Tab>
+<Tab value="yarn">
+
+```bash
+yarn add @fragiola/command-bus-vue
+```
+
+</Tab>
+</Tabs>
+
+It needs `vue` 3.5 as a peer.
+
+</Framework>
+
+<Framework name="angular">
+
+<Tabs items={["pnpm", "npm", "yarn"]}>
+<Tab value="pnpm">
+
+```bash
+pnpm add @fragiola/command-bus-angular
+```
+
+</Tab>
+<Tab value="npm">
+
+```bash
+npm install @fragiola/command-bus-angular
+```
+
+</Tab>
+<Tab value="yarn">
+
+```bash
+yarn add @fragiola/command-bus-angular
+```
+
+</Tab>
+</Tabs>
+
+It needs `@angular/core` as a peer, and works in zoneless applications: the bindings are signals.
+
+</Framework>
+
+<Framework name="svelte">
+
+<Tabs items={["pnpm", "npm", "yarn"]}>
+<Tab value="pnpm">
+
+```bash
+pnpm add @fragiola/command-bus-svelte
+```
+
+</Tab>
+<Tab value="npm">
+
+```bash
+npm install @fragiola/command-bus-svelte
+```
+
+</Tab>
+<Tab value="yarn">
+
+```bash
+yarn add @fragiola/command-bus-svelte
+```
+
+</Tab>
+</Tabs>
+
+It needs `svelte` 5 as a peer: the bindings are runes.
+
+</Framework>
+
+## The core alone
+
+Code that runs outside a framework (a worker, a server, a script, a test) needs only the core:
+
+```bash
+pnpm add @fragiola/command-bus
+```
+
+```ts
+import { createCommand, isAborted, type AsyncAction } from "@fragiola/command-bus";
+```
+
+The packages are ESM only, have no runtime dependency besides the core, and are marked free of
+side effects.

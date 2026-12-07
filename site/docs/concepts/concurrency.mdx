@@ -1,0 +1,75 @@
+---
+title: Concurrency and lanes
+description: The six policies that decide what a call does while a previous one is running, and how lanes choose which calls a policy arbitrates.
+---
+
+Every command that takes time is eventually called again before it finished: a double click, a
+fast typist, a retry. `concurrency` declares what happens then, on the handler (the default of the
+command) or on one dispatch (an override for that call).
+
+<Example id="concurrency-playground" />
+
+## The six policies
+
+Choose by answering one question: *what should happen when this command is called again before
+the previous call finished?*
+
+| answer | policy | a call that arrives while the lane is busy |
+| --- | --- | --- |
+| both should run | `parallel` (default) | runs alongside the others |
+| only the newest matters (search, filters, autosave) | `latest` | aborts everything running and waiting, then runs |
+| ignore the new call (submit buttons, payments) | `drop` | is rejected; the running call continues |
+| run them one after the other (ordered mutations) | `queue` | waits its turn; one at a time, in order |
+| run once more with the newest data when this one ends | `queue-latest` | one running plus one waiting; a newer call replaces the waiting one |
+| it is the same request; reuse it (loading a resource) | `share` | does not run again; receives the result of the run in flight |
+
+If you know them by other names: `parallel` is mergeMap, `latest` is switchMap or takeLatest,
+`drop` is exhaustMap or takeLeading, `queue` is concatMap, `queue-latest` is keepLatest and
+`share` is deduplication.
+
+```ts
+command.handle("search.run", search, { concurrency: "latest" });
+command.handle("order.submit", submit, { concurrency: "drop" });
+
+actions.order.submit(order, { concurrency: "queue" }); // this call only
+```
+
+A call that a policy stops rejects with `CommandAborted`: `superseded` under `latest` and
+`queue-latest`, `dropped` under `drop` ([Cancellation](/docs/concepts/cancellation)).
+
+## Lanes
+
+A policy arbitrates the calls of one **lane**. By default a lane is one command, per
+`instanceId`. The `lane` option of a handler changes that.
+
+A function splits a command, for example per entity:
+
+```ts
+// latest per todo: saving todo 1 never cancels the save of todo 2
+command.handle("todo.save", save, {
+    concurrency: "latest",
+    lane: (todo) => todo.id,
+});
+```
+
+A name shared by several commands joins them:
+
+```ts
+// save and reset of a form never overlap
+command.handle("form.save", save, { concurrency: "queue", lane: "form" });
+command.handle("form.reset", reset, { concurrency: "queue", lane: "form" });
+```
+
+The lane function also receives `{ command, instanceId }`. Lanes never cross instances: two
+instances of a scoped action are always arbitrated apart.
+
+## With rate control
+
+`debounce` and `throttle` run **before** the policy: they decide which calls reach the lane, and
+the policy decides what those do when they overlap. `{ debounce: 300, concurrency: "latest" }`
+is the usual pair for search-as-you-type and autosave ([Rate control](/docs/concepts/rate-control)).
+
+## Timeout
+
+`timeout: ms` aborts a run whose handler takes longer, with the reason `timeout`. Like the other
+options it goes on the handler or on a dispatch.
