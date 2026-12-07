@@ -74,6 +74,16 @@
                     }
                 }
             }
+        },
+        {
+            "includes": ["packages/react/**"],
+            "linter": {
+                "rules": {
+                    "correctness": {
+                        "noComponentHookFactories": "off"
+                    }
+                }
+            }
         }
     ]
 }
