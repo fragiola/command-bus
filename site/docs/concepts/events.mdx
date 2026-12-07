@@ -1,0 +1,41 @@
+---
+title: Events
+description: Observe every command with one listener for logging, devtools and analytics, at no cost while nothing listens.
+---
+
+The core never logs. `command.on` gives one listener every event of the bus, which is where a
+logger, a devtools panel or an analytics hook belongs.
+
+```ts
+const stop = command.on((event) => {
+    if (event.type === "error") report(event.error, { command: event.command });
+});
+```
+
+| type | when | fields besides `command` and `instanceId` |
+| --- | --- | --- |
+| `start` | a handler starts running | `payload` |
+| `success` | it returned or resolved | `payload`, `result` |
+| `error` | it threw or rejected | `payload`, `error` |
+| `abort` | the bus stopped the call | `payload`, `reason`, `error` (the `CommandAborted`) |
+| `unhandled` | a command was dispatched with no handler | `payload` |
+| `replaced` | a handler was registered over another | |
+
+## A development logger
+
+```ts
+if (import.meta.env.DEV) {
+    command.on(({ type, command: name, instanceId, payload, reason }) => {
+        console.debug(`[command] ${type} ${name}`, { instanceId, payload, reason });
+    });
+}
+```
+
+`unhandled` and `replaced` are the two worth watching while building: the first is a dispatch
+that reached nobody, the second is two handlers competing for one command.
+
+## Guarantees
+
+- Events cost nothing while no listener is attached.
+- A listener that throws never breaks a command: the error is reported as an unhandled rejection
+  and the other listeners still run. The same holds for transition and instance subscribers.

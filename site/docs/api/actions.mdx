@@ -1,0 +1,84 @@
+---
+title: Action types and options
+description: The four action types, the options of a handler and of a dispatch, and the helper types that read a payload or a result from an action.
+---
+
+## Action types
+
+Each takes the payload type, then the result type. Both default to nothing.
+
+| type | call | returns |
+| --- | --- | --- |
+| `AsyncAction<Payload, Result>` | `(payload, config?: DispatchConfig)` | `Promise<Result>` |
+| `ScopedAsyncAction<Payload, Result>` | `(payload, config: ScopedConfig)` | `Promise<Result>` |
+| `SyncAction<Payload, Result>` | `(payload)` | `Result \| undefined` |
+| `ScopedSyncAction<Payload, Result>` | `(payload, config: InstanceConfig)` | `Result \| undefined` |
+
+```ts
+interface Actions {
+    counter: { reset: AsyncAction }; // actions.counter.reset()
+    search: { run: AsyncAction<string, string[]> };
+    content: { show: ScopedAsyncAction<string> };
+    color: { preview: SyncAction<number> };
+    cursor: { move: ScopedSyncAction<{ x: number; y: number }> };
+}
+```
+
+When the payload is `undefined` it may be omitted in an unscoped action. A scoped action always
+takes both arguments: `actions.board.clear(undefined, { instanceId })`.
+
+A sync action returns `undefined` when its handler was disposed.
+
+## Options of a call
+
+`DispatchConfig`, the second argument of an async action:
+
+| option | type | description |
+| --- | --- | --- |
+| `concurrency` | `Concurrency` | the policy for this call |
+| `debounce` | `number` | wait this long (ms) after the last call before running it |
+| `throttle` | `number \| "frame"` | run at most once per window: the first call and the last |
+| `timeout` | `number` | abort the run when the handler takes longer (ms) |
+| `transition` | `unknown` | the transition key of this call; `false` skips tracking |
+| `signal` | `AbortSignal` | aborts the call from the caller's side |
+
+The first four are `RunOptions`, which a handler also takes as the defaults of its command. On a
+call they replace the handler's.
+
+`InstanceConfig` is `{ instanceId: string }`, and `ScopedConfig` is `DispatchConfig` with it.
+
+## Concurrency
+
+```ts
+type Concurrency = "parallel" | "latest" | "drop" | "queue" | "queue-latest" | "share";
+```
+
+| value | a call that arrives while the lane is busy |
+| --- | --- |
+| `parallel` | runs alongside the others (default) |
+| `latest` | aborts everything running or waiting in the lane, then runs |
+| `drop` | is rejected |
+| `queue` | waits; one call at a time, in arrival order |
+| `queue-latest` | one running plus at most one waiting; a newer call replaces the waiting one |
+| `share` | receives the result of the run already in flight |
+
+See [Concurrency and lanes](/docs/concepts/concurrency).
+
+## Helper types
+
+| type | gives |
+| --- | --- |
+| `ActionPath<Actions>` | the union of the command names, `"search.run" \| "content.show" \| …` |
+| `ActionAt<Actions, Path>` | the action at a name |
+| `ActionPayload<Action>` | its payload type |
+| `ActionResult<Action>` | its result type (unwrapped from the promise) |
+| `HandlerOf<Action>` | the handler it needs |
+| `HandleConfig<Action>` | the config its handler takes |
+
+```ts
+type Run = ActionAt<Actions, "search.run">;
+type Term = ActionPayload<Run>; // string
+type Results = ActionResult<Run>; // string[]
+
+const search: HandlerOf<Run> = async (term, { signal }) => api.search(term, { signal });
+```

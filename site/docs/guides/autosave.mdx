@@ -1,0 +1,73 @@
+---
+title: Autosave
+description: Save a document after the user pauses, never let an older save land after a newer one, save each entity on its own lane and flush before leaving.
+---
+
+Autosave is search-as-you-type pointed at a mutation: wait for a pause, and make sure saves never
+overlap out of order.
+
+## One document
+
+```ts
+interface Actions {
+    document: { save: AsyncAction<Draft> };
+}
+
+command.handle("document.save", (draft, { signal }) => api.documents.save(draft, { signal }), {
+    debounce: 800,
+    concurrency: "queue-latest",
+});
+
+editor.onChange((draft) => actions.document.save(draft));
+```
+
+`queue-latest` suits a mutation better than `latest`: the save in flight is allowed to finish
+(aborting a write midway helps nobody), and when it does, one more runs with the newest draft.
+Drafts that arrived in between are superseded.
+
+Use `latest` instead when the server treats each save as a full replacement and an aborted
+request is harmless.
+
+## Many entities
+
+With one lane per entity, saving a todo never delays or supersedes another:
+
+```ts
+command.handle("todo.save", (todo, { signal }) => api.todos.save(todo, { signal }), {
+    debounce: 500,
+    concurrency: "queue-latest",
+    lane: (todo) => todo.id,
+});
+```
+
+Each lane has its own debounce timer and its own queue.
+
+## A saving indicator
+
+The default key covers every lane of the command. For one indicator per entity, name the key on
+the dispatch:
+
+```ts
+actions.todo.save(todo, { transition: ["todo.save", todo.id] });
+```
+
+`useTransition(["todo.save", todo.id])` is then true while that todo waits to be saved or is
+being saved.
+
+## Saving now
+
+Rate options on a dispatch replace the handler's, so a "Save" button or a route change can skip
+the wait:
+
+```ts
+await actions.document.save(editor.draft(), { debounce: 0 });
+```
+
+## Save and reset that never overlap
+
+Give both commands the same lane:
+
+```ts
+command.handle("form.save", save, { concurrency: "queue", lane: "form" });
+command.handle("form.reset", reset, { concurrency: "queue", lane: "form" });
+```

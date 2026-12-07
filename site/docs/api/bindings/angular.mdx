@@ -1,0 +1,75 @@
+---
+title: Angular bindings
+description: createCommandInjectors and the three functions it returns - injectHandle, injectTransition and injectInstances - as signals, zoneless-safe.
+---
+
+`@fragiola/command-bus-angular` re-exports the core and adds `createCommandInjectors`.
+
+```ts title="command.ts"
+import { createCommand, createCommandInjectors } from "@fragiola/command-bus-angular";
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { injectHandle, injectTransition, injectInstances } = createCommandInjectors(command);
+```
+
+Call it once, next to the bus. The three functions need an **injection context**: a constructor,
+a field initializer or `runInInjectionContext`. They return signals and never rely on zones.
+
+## injectHandle
+
+`injectHandle(command, handler, config?)` registers a handler for the life of the component,
+directive or service that calls it. Its arguments are those of
+[`command.handle`](/docs/api/create-command); the command and the config may each be a signal or
+a getter.
+
+```ts
+@Component({
+    selector: "app-panel",
+    template: `<section>{{ text() }}</section>`,
+})
+export class Panel {
+    readonly panelId = input.required<string>();
+    protected readonly text = signal("Nothing yet");
+
+    constructor() {
+        injectHandle("content.show", (next) => this.text.set(next), () => ({
+            instanceId: this.panelId(),
+        }));
+    }
+}
+```
+
+- **With plain arguments it registers at once.**
+- **With a signal or a getter** (an `instanceId` from an input) it registers in the first change
+  detection of its component, once its inputs are set and before any `afterNextRender` or
+  `ngAfterViewInit` of the tree, and again only when the command or the `instanceId` changes.
+- **The other options, `meta` included, are read at that moment.**
+- The handler reads signals when it is called, so it always sees current state.
+- It disposes with its `DestroyRef`, which aborts its calls in flight.
+
+## injectTransition
+
+`injectTransition(key: unknown): Signal<boolean>` is whether work under a
+[transition key](/docs/concepts/transitions) is executing. A function, and so a signal, is read
+as a getter of the key.
+
+```ts
+protected readonly saving = injectTransition(() => ["todo.save", this.todo().id]);
+```
+
+The signal changes only when that key starts or stops executing.
+
+## injectInstances
+
+`injectInstances(domain): Signal<readonly Instance[]>` lists the
+[instances](/docs/concepts/scoped-actions) of a domain, given as a string, a signal or a getter.
+
+```ts
+protected readonly panels = injectInstances("content");
+```
+
+## Server rendering
+
+Nothing registers or subscribes during a server render: the functions check `PLATFORM_ID`.
+`injectTransition` reads `false` and `injectInstances` an empty list there.

@@ -40,6 +40,6 @@ export const { useHandle, useTransition, useInstances } =
 <button onclick={() => actions.counter.increment()}>{count}</button>
 ```
 
-Documentation: **<https://fragiola.com/command-bus>**. ESM only, runes mode.
+Documentation: **<https://fragiola.com/command-bus>**. ESM only. Svelte 5, runes mode.
 
 MIT licence.

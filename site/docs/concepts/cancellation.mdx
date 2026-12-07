@@ -1,0 +1,84 @@
+---
+title: Cancellation
+description: How a call is stopped by a policy, by cancel, by a signal or by a timeout, what the caller and the handler see, and when to guard with isAborted.
+---
+
+A call that the bus stops rejects with `CommandAborted`, whose `reason` says why. It is never
+used for errors thrown by handlers: those reject as they are.
+
+| reason | cause |
+| --- | --- |
+| `superseded` | replaced by a newer call (`latest`, `queue-latest`, `debounce`, `throttle`) |
+| `dropped` | rejected by `drop` |
+| `cancelled` | `command.cancel(...)` |
+| `disposed` | its handler was disposed or replaced |
+| `timeout` | the handler took longer than `timeout` |
+| `signal` | the caller's `signal` aborted |
+
+## Cancelling
+
+```ts
+command.cancel("search.run"); // one command
+command.cancel("pipeline.nodes.add", { instanceId: "p1" }); // one instance
+command.cancel(undefined, { lane: "form" }); // one lane
+command.cancel(); // everything
+
+actions.search.run("a", { signal: controller.signal, timeout: 5000 });
+```
+
+`cancel` aborts running and waiting calls and returns how many it aborted.
+
+## What the caller sees
+
+The caller's promise settles at cancellation time, not when the handler finishes.
+
+A fire-and-forget call needs nothing: the bus marks its own rejection as handled, so
+`onClick={() => actions.search.run(term)}` that gets aborted is silent.
+
+When you await a command that can be aborted, guard with `isAborted`:
+
+```ts
+import { isAborted } from "@fragiola/command-bus";
+
+try {
+    const results = await actions.search.run(term);
+    render(results); // never runs for a superseded call
+} catch (error) {
+    if (!isAborted(error)) throw error;
+}
+```
+
+<Callout type="warn">
+The bus silences the promise it returns, not promises derived from it. An async function that
+awaits a dropped call (`async () => { await actions.order.submit(order); toast(); }`) rejects
+itself: the code after the `await` correctly does not run, and the rejection of that outer
+function is yours to catch. Guard with `isAborted`, or do not await.
+</Callout>
+
+## What the handler sees
+
+The handler is told through `signal`, the third piece of its context:
+
+```ts
+command.handle(
+    "search.run",
+    async (term, { signal }) => {
+        const response = await fetch(`/api/search?q=${term}`, { signal });
+        return response.json();
+    },
+    { concurrency: "latest" },
+);
+```
+
+`signal.reason` is the same `CommandAborted` the caller receives. Whatever the handler returns or
+throws after the abort is ignored.
+
+JavaScript cannot stop a running function. Cancelling means: the signal aborts, the caller's
+promise rejects at once and the handler's late result is discarded. A handler that ignores
+`signal` keeps working to the end, so pass it to every `fetch` and to any other work that can
+stop.
+
+## A handler that awaits another command
+
+A handler that fails because a command *it* awaited was aborted throws a normal error from its
+own point of view: its caller receives that rejection, and it is not silenced.

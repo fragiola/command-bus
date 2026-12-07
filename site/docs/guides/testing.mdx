@@ -1,0 +1,108 @@
+---
+title: Testing
+description: Test handlers and callers apart with a bus per test, fake timers for debounce and throttle, and assertions on aborts, transitions and events.
+---
+
+A bus is created by a factory, so a test creates its own: nothing is shared between tests, and
+nothing needs resetting.
+
+## A handler without its interface
+
+```ts
+import { createCommand, type AsyncAction } from "@fragiola/command-bus";
+import { expect, test, vi } from "vitest";
+
+interface Actions {
+    cart: { add: AsyncAction<string, number> };
+}
+
+test("adds a product", async () => {
+    const command = createCommand<Actions>();
+    const items: string[] = [];
+    command.handle("cart.add", (id) => items.push(id));
+
+    await expect(command.actions.cart.add("p1")).resolves.toBe(1);
+    expect(items).toEqual(["p1"]);
+});
+```
+
+Write the feature so its handlers take the bus as an argument (`registerCart(command)`), or use
+the application's bus and dispose the handlers in a teardown.
+
+## A caller without its handler
+
+The other side is tested with a stand-in handler:
+
+```ts
+test("the button adds the product", async () => {
+    const add = vi.fn();
+    const dispose = command.handle("cart.add", add);
+
+    await user.click(screen.getByRole("button", { name: "Add to cart" }));
+
+    expect(add).toHaveBeenCalledWith("p1", expect.objectContaining({ command: "cart.add" }));
+    dispose();
+});
+```
+
+## Policies and timers
+
+Debounce, throttle in milliseconds and timeout use timers, so fake timers drive them:
+
+```ts
+test("searches once per pause", async () => {
+    vi.useFakeTimers();
+    const command = createCommand<{ search: { run: AsyncAction<string, string> } }>();
+    const run = vi.fn((term: string) => term);
+    command.handle("search.run", run, { debounce: 300, concurrency: "latest" });
+
+    const first = command.actions.search.run("a");
+    const second = command.actions.search.run("ab");
+
+    await expect(first).rejects.toMatchObject({ reason: "superseded" });
+    await vi.advanceTimersByTimeAsync(300);
+    await expect(second).resolves.toBe("ab");
+    expect(run).toHaveBeenCalledTimes(1);
+
+    vi.useRealTimers();
+});
+```
+
+`throttle: "frame"` uses `requestAnimationFrame` when the environment has one, and a 16 ms timer
+otherwise.
+
+## Aborts
+
+```ts
+import { isAborted } from "@fragiola/command-bus";
+
+const error = await command.actions.order.submit(order).catch((error) => error);
+expect(isAborted(error) && error.reason).toBe("dropped");
+```
+
+## Transitions and events
+
+```ts
+const pending = command.actions.cart.add("p1");
+expect(command.transitions.isExecuting(["cart.add"])).toBe(true);
+await pending;
+expect(command.transitions.isExecuting(["cart.add"])).toBe(false);
+```
+
+```ts
+const events: string[] = [];
+command.on((event) => events.push(event.type));
+
+await command.actions.cart.add("p1");
+
+expect(events).toEqual(["start", "success"]);
+```
+
+A listener asserting that no `unhandled` or `replaced` event happened is a cheap guard for a
+whole suite.
+
+## Server rendering
+
+The bindings register nothing during a server render and read every transition as false and
+every list of instances as empty, so a component that uses them renders on the server unchanged.
+Create the bus per request when requests must not share handlers.

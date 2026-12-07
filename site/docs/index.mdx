@@ -1,0 +1,85 @@
+---
+title: Command Bus — typed commands for app logic
+description: Declare your actions once, handle them wherever the logic lives, and say what overlapping calls do. Cancellation, debounce and instant sync updates included.
+layout: landing
+---
+
+<Hero
+    eyebrow="@fragiola/command-bus · React · Vue · Angular · Svelte"
+    title="Every interaction is a command. You decide what happens when two overlap."
+    description="A small typed bus between the code that asks and the code that knows how: buttons dispatch actions, handles run them. Overlapping calls follow a policy you declare, any call can be cancelled, and updates that must be instant run in the same frame."
+    actions={[
+        { label: "Browse {examples} examples", href: "/examples", variant: "primary", icon: "arrow" },
+        { label: "Set up your agent", href: "/ai", variant: "secondary" },
+        { label: "Read the docs", href: "/docs/getting-started/introduction", variant: "ghost" },
+        { label: "GitHub", href: "https://github.com/fragiola/command-bus", variant: "ghost", icon: "external" },
+    ]}
+/>
+
+<Example id="concurrency-playground" variant="showcase" theme="light" height={520} label="One command, six answers to “it was called again”:" />
+
+<Section eyebrow="What it ships" title="The plumbing between intent and logic" description="A framework-free core with no dependency, and thin bindings for React, Vue, Angular and Svelte.">
+<Features columns={3}>
+<Feature title="Typed actions">
+One interface declares every action, its payload and its result. `actions.search.run("fruit")` is
+checked by the compiler, and so is the handler that answers it.
+</Feature>
+<Feature title="Six concurrency policies">
+`parallel`, `latest`, `drop`, `queue`, `queue-latest` and `share`: what a second call does while
+the first is running is one option, not code you write again in every feature.
+</Feature>
+<Feature title="Cancellation">
+Every handler receives an `AbortSignal`. A superseded, cancelled or timed-out call rejects with a
+reason, and a fire-and-forget call that is aborted stays silent.
+</Feature>
+<Feature title="Debounce and throttle">
+Rate control per command, per lane or per dispatch, in milliseconds or animation frames, composed
+with the policy: `debounce` plus `latest` is search-as-you-type.
+</Feature>
+<Feature title="Sync actions">
+A slider or a color picker cannot wait for a promise. A sync action is one map lookup and the
+handler call, in the caller's stack.
+</Feature>
+<Feature title="Transitions and instances">
+Whether a command is executing, and which instances of a domain are mounted, as fine-grained
+subscriptions: a component re-renders only when its own key changes.
+</Feature>
+</Features>
+</Section>
+
+<Section eyebrow="What stays yours" title="What it never ships">
+<Pills strike items={["State", "Components", "Fetching", "Caching", "Styles"]} />
+
+The bus holds no application state and renders nothing. Your stores, your requests and your
+markup stay where they are; the bus only connects whoever asks to whoever answers.
+</Section>
+
+<Section eyebrow="Start" title="A bus in three lines">
+
+```ts title="command.ts"
+import { type AsyncAction, createCommand } from "@fragiola/command-bus";
+
+interface Actions {
+    search: { run: AsyncAction<string, string[]> };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+
+command.handle(
+    "search.run",
+    async (term, { signal }) => {
+        const response = await fetch(`/api/search?q=${term}`, { signal });
+        return response.json();
+    },
+    { debounce: 300, concurrency: "latest" },
+);
+
+const results = await actions.search.run("command bus"); // string[]
+```
+
+<Cards>
+<Card title="Your first command" href="/docs/getting-started/first-command" description="From an interface of actions to a component that handles them." />
+<Card title="Concurrency and lanes" href="/docs/concepts/concurrency" description="The six policies, and how a lane decides which calls they arbitrate." />
+</Cards>
+</Section>

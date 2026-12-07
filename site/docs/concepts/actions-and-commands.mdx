@@ -1,0 +1,95 @@
+---
+title: Actions and commands
+description: How one interface names every command, how the actions proxy and dispatch reach a handler, and what happens when a command has none.
+---
+
+A **command** is a name with dots (`cart.add`, `pipeline.nodes.add`). An **action** is the typed
+function that dispatches it. You declare the actions in one interface, and the bus derives
+everything else from it.
+
+## The interface
+
+```ts
+import { type AsyncAction, createCommand, type SyncAction } from "@fragiola/command-bus";
+
+type Product = { id: string; name: string };
+
+interface Actions {
+    cart: {
+        add: AsyncAction<Product>; // payload, no result
+        total: AsyncAction<undefined, number>; // no payload, a result
+    };
+    theme: { preview: SyncAction<string> };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+```
+
+The nesting is free: each level is a domain, each leaf an action. The four action types are
+`AsyncAction`, `ScopedAsyncAction`, `SyncAction` and `ScopedSyncAction`
+([Sync and async actions](/docs/concepts/sync-and-async),
+[Scoped actions and instances](/docs/concepts/scoped-actions)).
+
+## Dispatching
+
+```ts
+await actions.cart.add({ id: "p1", name: "Lamp" });
+const total = await actions.cart.total(); // number
+
+command.dispatch("cart.add", { id: "p1", name: "Lamp" }); // the same call, by name
+```
+
+`actions` is a proxy: `actions.cart.add(payload, config)` is
+`command.dispatch("cart.add", payload, config)`. Each path is created once and cached, so
+`actions.cart.add` is the same function on every access and is safe to pass around.
+
+Prefer `actions` in application code. `command.dispatch` exists for callers that only have a
+name: a WebSocket message, a tool call from an assistant
+([Realtime and external events](/docs/guides/external-events)).
+
+## Handling
+
+```ts
+const dispose = command.handle("cart.add", async (product, { signal }) => {
+    await api.cart.add(product, { signal });
+});
+```
+
+The handler receives the payload and a context: `command` (the name), `instanceId` and `signal`,
+which aborts when the call is cancelled ([Cancellation](/docs/concepts/cancellation)). What it
+returns is what the caller's promise resolves with. What it throws is what the promise rejects
+with.
+
+The third argument holds the options of the command: its
+[concurrency policy and lane](/docs/concepts/concurrency), its
+[rate control](/docs/concepts/rate-control) and a `timeout`.
+
+### One handler per command
+
+Registering a handler for a command that already has one **replaces** it, aborts the calls of the
+replaced handler with the reason `disposed` and emits a `replaced` [event](/docs/concepts/events).
+The dispose function of the replaced registration then does nothing, and the replaced handler
+does not come back when the newer one is disposed. Two components mounted at once that handle the
+same command are a bug in the application; the `replaced` event points at it.
+
+Disposing a handler aborts its calls in flight.
+
+### A command without a handler
+
+Dispatching a command nobody handles resolves with `undefined` and emits an `unhandled` event.
+Check beforehand with `command.has`:
+
+```ts
+if (command.has("cart.add")) await actions.cart.add(product);
+```
+
+## What the compiler checks
+
+- the command name given to `handle` and `dispatch` exists in the interface;
+- the payload and the result of the handler match the action;
+- a scoped action gets an `instanceId`, on the handler and on every call;
+- a sync action is handled with `sync: true`, and takes no policy or rate option.
+
+`await actions.cart.add` without the parentheses is not a silent mistake either: the nodes of the
+proxy are not thenables, so nothing is awaited by accident.

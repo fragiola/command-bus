@@ -1,0 +1,117 @@
+---
+title: Search as you type
+description: Debounce the keystrokes, keep only the latest request, abort the stale ones and show a busy state, with one handler and two options.
+---
+
+A search box dispatches on every keystroke. Three things must be true: the request waits for a
+pause, an old response never overwrites a newer one, and the list shows that it is loading.
+
+<Example id="search" />
+
+## The command
+
+```ts title="command.ts"
+import { type AsyncAction, createCommand } from "@fragiola/command-bus";
+
+interface Actions {
+    search: { run: AsyncAction<string, string[]> };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+```
+
+## The handler
+
+```ts
+command.handle(
+    "search.run",
+    async (term, { signal }) => {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal });
+        const results: string[] = await response.json();
+        setResults(results);
+        return results;
+    },
+    { debounce: 250, concurrency: "latest" },
+);
+```
+
+- `debounce: 250` runs only the last keystroke of a burst.
+- `concurrency: "latest"` aborts the request in flight when a newer one starts.
+- `signal` cancels the `fetch` itself, so the stale request stops on the network too.
+
+A handler whose call was aborted may still be running code after an `await`. Its return value is
+ignored, but a state update it makes is not: update state after the awaited work only when
+`signal.aborted` is false, or pass `signal` to everything you await, as above (an aborted `fetch`
+throws, so the lines after it do not run).
+
+## The input
+
+```ts
+input.addEventListener("input", () => actions.search.run(input.value));
+```
+
+The call is fire-and-forget: superseded calls reject with `CommandAborted`, which the bus keeps
+silent.
+
+## The busy state
+
+The transition `["search.run"]` is true from the first keystroke, debounce included, until the
+last request settles:
+
+<Framework name="react">
+
+```tsx
+const searching = useTransition(["search.run"]);
+
+<ul aria-label="Results" aria-busy={searching}>…</ul>
+```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+const searching = useTransition(["search.run"]);
+</script>
+
+<template>
+    <ul aria-label="Results" :aria-busy="searching">…</ul>
+</template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts
+protected readonly searching = injectTransition(["search.run"]);
+// <ul aria-label="Results" [attr.aria-busy]="searching()">…</ul>
+```
+
+</Framework>
+
+<Framework name="svelte">
+
+```svelte
+<script lang="ts">
+    const searching = useTransition(["search.run"]);
+</script>
+
+<ul aria-label="Results" aria-busy={searching.current}>…</ul>
+```
+
+</Framework>
+
+## Using the result at the call site
+
+When the caller wants the results itself, it awaits and guards:
+
+```ts
+try {
+    render(await actions.search.run(term));
+} catch (error) {
+    if (!isAborted(error)) throw error;
+}
+```

@@ -1,0 +1,280 @@
+---
+title: Your first command
+description: Declare an interface of actions, create the bus and its bindings once, register a handler in a component and dispatch from anywhere.
+---
+
+Three steps: say which actions exist, create the bus, and handle them where the logic lives.
+
+## Declare the actions and create the bus
+
+The interface is the contract between whoever dispatches and whoever handles. `AsyncAction` takes
+the payload type, then the result type; both are optional.
+
+<Framework name="react">
+
+```ts title="command.ts"
+import { type AsyncAction, createCommand, createCommandHooks } from "@fragiola/command-bus-react";
+
+interface Actions {
+    counter: {
+        increment: AsyncAction;
+        decrement: AsyncAction;
+        reset: AsyncAction;
+    };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandHooks(command);
+```
+
+</Framework>
+
+<Framework name="vue">
+
+```ts title="command.ts"
+import { type AsyncAction, createCommand, createCommandComposables } from "@fragiola/command-bus-vue";
+
+interface Actions {
+    counter: {
+        increment: AsyncAction;
+        decrement: AsyncAction;
+        reset: AsyncAction;
+    };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandComposables(command);
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts title="command.ts"
+import { type AsyncAction, createCommand, createCommandInjectors } from "@fragiola/command-bus-angular";
+
+interface Actions {
+    counter: {
+        increment: AsyncAction;
+        decrement: AsyncAction;
+        reset: AsyncAction;
+    };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { injectHandle, injectTransition, injectInstances } = createCommandInjectors(command);
+```
+
+</Framework>
+
+<Framework name="svelte">
+
+```ts title="command.ts"
+import { type AsyncAction, createCommand, createCommandRunes } from "@fragiola/command-bus-svelte";
+
+interface Actions {
+    counter: {
+        increment: AsyncAction;
+        decrement: AsyncAction;
+        reset: AsyncAction;
+    };
+}
+
+export const command = createCommand<Actions>();
+export const actions = command.actions;
+export const { useHandle, useTransition, useInstances } = createCommandRunes(command);
+```
+
+</Framework>
+
+Create the bus and its bindings **once**, in a module, and import them everywhere else.
+
+## Handle and dispatch
+
+The component that owns the state registers the handlers. Any other code dispatches through
+`actions`, without knowing who answers.
+
+<Framework name="react">
+
+```tsx title="counter.tsx"
+import { useState } from "react";
+import { actions, useHandle, useTransition } from "./command";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function Counter() {
+    const [count, setCount] = useState(0);
+    const resetting = useTransition(["counter.reset"]);
+
+    useHandle("counter.increment", () => setCount(count + 1));
+    useHandle("counter.decrement", () => setCount(count - 1));
+    useHandle(
+        "counter.reset",
+        async () => {
+            await sleep(600); // a request
+            setCount(0);
+        },
+        { concurrency: "drop" },
+    );
+
+    return (
+        <div>
+            <output aria-label="Count">{count}</output>
+            <button type="button" onClick={() => actions.counter.decrement()}>-</button>
+            <button type="button" onClick={() => actions.counter.increment()}>+</button>
+            <button type="button" disabled={resetting} onClick={() => actions.counter.reset()}>
+                Reset
+            </button>
+        </div>
+    );
+}
+```
+
+`useHandle` registers once, always calls the latest function (no `useCallback`) and disposes on
+unmount.
+
+</Framework>
+
+<Framework name="vue">
+
+```vue title="counter.vue"
+<script setup lang="ts">
+import { ref } from "vue";
+import { actions, useHandle, useTransition } from "./command";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const count = ref(0);
+const resetting = useTransition(["counter.reset"]);
+
+useHandle("counter.increment", () => {
+    count.value += 1;
+});
+useHandle("counter.decrement", () => {
+    count.value -= 1;
+});
+useHandle(
+    "counter.reset",
+    async () => {
+        await sleep(600); // a request
+        count.value = 0;
+    },
+    { concurrency: "drop" },
+);
+</script>
+
+<template>
+    <output aria-label="Count">{{ count }}</output>
+    <button type="button" @click="actions.counter.decrement()">-</button>
+    <button type="button" @click="actions.counter.increment()">+</button>
+    <button type="button" :disabled="resetting" @click="actions.counter.reset()">Reset</button>
+</template>
+```
+
+`useHandle` registers before the component mounts and disposes when it unmounts.
+
+</Framework>
+
+<Framework name="angular">
+
+```ts title="counter.ts"
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
+import { actions, injectHandle, injectTransition } from "./command";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+@Component({
+    selector: "app-counter",
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+        <output aria-label="Count">{{ count() }}</output>
+        <button type="button" (click)="actions.counter.decrement()">-</button>
+        <button type="button" (click)="actions.counter.increment()">+</button>
+        <button type="button" [disabled]="resetting()" (click)="actions.counter.reset()">Reset</button>
+    `,
+})
+export class Counter {
+    protected readonly actions = actions;
+    protected readonly count = signal(0);
+    protected readonly resetting = injectTransition(["counter.reset"]);
+
+    constructor() {
+        injectHandle("counter.increment", () => this.count.update((count) => count + 1));
+        injectHandle("counter.decrement", () => this.count.update((count) => count - 1));
+        injectHandle(
+            "counter.reset",
+            async () => {
+                await sleep(600); // a request
+                this.count.set(0);
+            },
+            { concurrency: "drop" },
+        );
+    }
+}
+```
+
+`injectHandle` runs in an injection context (a constructor or a field initializer) and disposes
+with the component.
+
+</Framework>
+
+<Framework name="svelte">
+
+```svelte title="counter.svelte"
+<script lang="ts">
+    import { actions, useHandle, useTransition } from "./command";
+
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    let count = $state(0);
+    const resetting = useTransition(["counter.reset"]);
+
+    useHandle("counter.increment", () => {
+        count += 1;
+    });
+    useHandle("counter.decrement", () => {
+        count -= 1;
+    });
+    useHandle(
+        "counter.reset",
+        async () => {
+            await sleep(600); // a request
+            count = 0;
+        },
+        { concurrency: "drop" },
+    );
+</script>
+
+<output aria-label="Count">{count}</output>
+<button type="button" onclick={() => actions.counter.decrement()}>-</button>
+<button type="button" onclick={() => actions.counter.increment()}>+</button>
+<button type="button" disabled={resetting.current} onclick={() => actions.counter.reset()}>Reset</button>
+```
+
+`useHandle` registers as the component is created and disposes when it is destroyed.
+
+</Framework>
+
+<Example id="counter" />
+
+## What just happened
+
+- `actions.counter.reset()` returned a promise that settles with the handler's result.
+- While it ran, the transition `["counter.reset"]` was executing, so the button was disabled.
+- `concurrency: "drop"` made a second reset, dispatched while the first was running, be rejected
+  without running. A dropped call that nobody awaits is silent.
+
+## Outside a component
+
+`command.handle` is the same registration without a lifecycle: it returns a function that
+disposes the handler.
+
+```ts
+const dispose = command.handle("counter.increment", () => store.increment());
+
+await command.dispatch("counter.increment"); // what actions.counter.increment() calls
+dispose();
+```
