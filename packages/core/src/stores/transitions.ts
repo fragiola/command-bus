@@ -1,7 +1,12 @@
 import type { Transitions } from "../bus/types";
 import { keyed } from "./keyed";
 
-export const transitionKey = (key: unknown): string => JSON.stringify(key);
+/**
+ * The text a transition key is tracked under. `JSON.stringify` has no text for `undefined`, a
+ * function or a symbol (it answers `undefined`), so those all share one key.
+ */
+export const transitionKey = (key: unknown): string =>
+    JSON.stringify(key) ?? "undefined";
 
 /**
  * Ref-counted "is executing" state per key. Listeners are notified only when
