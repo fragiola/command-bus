@@ -110,7 +110,7 @@ A change that breaks one is a decision for the maintainer, not an implementation
 
 `.github/workflows/ci.yml` runs on pull requests and on a manual run.
 
-- Jobs: Checks (`check`, `typecheck`, `test`, `build`), Package (`check:package`), Changesets,
+- Jobs: Checks (`check`, `build`, `typecheck`, `test`), Package (`check:package`), Changesets,
   Changes (picks the E2E suites a change can affect, `scripts/e2e-suites.ts`), E2E (a matrix over
   the `examples/*` apps), Site export.
 - Every Playwright job runs in `mcr.microsoft.com/playwright:v<version>-noble`, the exact version
