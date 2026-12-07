@@ -1,0 +1,10 @@
+{
+    // TypeScript 6.0.3, pinned in this package only: vue-tsc does not take TypeScript 7 yet.
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "types": [],
+        "allowImportingTsExtensions": true,
+        "stripInternal": true
+    },
+    "include": ["src", "tests", "*.config.ts"]
+}
