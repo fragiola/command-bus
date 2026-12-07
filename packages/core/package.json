@@ -1,0 +1,66 @@
+{
+    "name": "@fragiola/command-bus",
+    "version": "0.0.0",
+    "description": "Typed, framework-free command bus: every action of an app behind one actions object, with concurrency policies, lanes, cancellation, debounce and throttle, a synchronous path for high-frequency updates, transitions and instance discovery.",
+    "keywords": [
+        "command-bus",
+        "commands",
+        "actions",
+        "concurrency",
+        "cancellation",
+        "typescript"
+    ],
+    "license": "MIT",
+    "type": "module",
+    "author": {
+        "name": "Mauro de Souza",
+        "email": "maurodesouza.me@gmail.com",
+        "url": "https://github.com/maurodesouza"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/fragiola/command-bus.git",
+        "directory": "packages/core"
+    },
+    "homepage": "https://fragiola.com/command-bus",
+    "bugs": {
+        "url": "https://github.com/fragiola/command-bus/issues"
+    },
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "@fragiola/source": "./src/index.ts",
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE"
+    ],
+    "publishConfig": {
+        "exports": {
+            ".": {
+                "types": "./dist/index.d.ts",
+                "import": "./dist/index.js",
+                "default": "./dist/index.js"
+            },
+            "./package.json": "./package.json"
+        }
+    },
+    "scripts": {
+        "build": "tsdown",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "@types/node": "26.6.6",
+        "tsdown": "0.23.7",
+        "typescript": "7.0.2",
+        "vitest": "5.1.1"
+    }
+}
