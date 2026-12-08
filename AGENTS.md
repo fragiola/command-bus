@@ -108,7 +108,9 @@ A change that breaks one is a decision for the maintainer, not an implementation
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and on a manual run.
+`.github/workflows/ci.yml` runs on pull requests and on a manual run. A push to `main` runs no
+test, only the `Trigger www build` job, which asks fragiola/www to rebuild `/command-bus`
+(`WWW_DISPATCH_TOKEN`; skipped without the secret).
 
 - Jobs: Checks (`check`, `build`, `typecheck`, `test`), Package (`check:package`), Changesets,
   Changes (picks the E2E suites a change can affect, `scripts/e2e-suites.ts`), E2E (a matrix over
@@ -116,5 +118,4 @@ A change that breaks one is a decision for the maintainer, not an implementation
 - Every Playwright job runs in `mcr.microsoft.com/playwright:v<version>-noble`, the exact version
   the examples pin; no `playwright install`. `site/tests/ci-workflow.test.ts` ties the two.
 - No size or bench gate.
-- Not yet: `release.yml`, npm publishing and the www trigger. They come after the maintainer
-  validates the library.
+- Not yet: `release.yml` and npm publishing. They are the maintainer's next step.

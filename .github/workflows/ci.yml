@@ -1,5 +1,7 @@
 # CI: the Fragiola project jobs (guidelines repository.md#ci). It runs on every pull request and on
-# a manual run; a push to main runs nothing (main is what its pull request tested).
+# a manual run; a push to main runs no tests (main is what its pull request tested), only the www
+# trigger: every other job is `if: github.event_name != 'push'` (Changesets: pull requests only),
+# or needs one that is.
 #
 #   Checks          Biome and the source layout check, TypeScript, the unit tests and the build
 #                   (with the .d.ts check).
@@ -20,19 +22,26 @@
 #   Site export     fragiola.com builds /command-bus from `pnpm site:export` (fragiola/www
 #                   CONTRACT.md), built and validated the way www's deploy runs it: it fails on
 #                   anything www would reject.
+#   Trigger www build
+#                   on a push to main only, asks fragiola/www to rebuild fragiola.com (a
+#                   repository_dispatch of type "project-updated"). It needs the
+#                   WWW_DISPATCH_TOKEN secret: a fine-grained token with Contents: read & write on
+#                   fragiola/www. Without the secret the step is skipped, not failed.
 #
 # There is no playground job: a function-API library has no playground (AGENTS.md). The E2E job
 # runs in Playwright's image mcr.microsoft.com/playwright:v<version>-noble (`--user 1001`), its tag
 # the pinned @playwright/test, and installs no browser (site/tests/ci-workflow.test.ts checks
 # both). A suite is sharded only when its test step alone passes about 3 minutes (AGENTS.md, CI).
 #
-# Not here yet: the release workflow and the `Trigger www build` job, which come when the library
-# is published and registered on fragiola.com.
+# Not here yet: the release workflow, which comes when the library is published.
 
 name: CI
 
 on:
   pull_request:
+  # only for the Trigger www build job: every other job skips a push
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -45,6 +54,7 @@ concurrency:
 jobs:
   checks:
     name: Checks
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +80,7 @@ jobs:
 
   package:
     name: Package
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -113,6 +124,7 @@ jobs:
 
   changes:
     name: Changes
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     outputs:
       examples: ${{ steps.suites.outputs.examples }}
@@ -177,6 +189,7 @@ jobs:
 
   site-export:
     name: Site export
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -193,3 +206,20 @@ jobs:
       # builds the packages and the embeds, writes the export and validates it (exits non-zero on
       # any contract violation)
       - run: pnpm site:export --base /command-bus --out "$RUNNER_TEMP/site-export"
+
+  trigger-www-build:
+    name: Trigger www build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      WWW_DISPATCH_TOKEN: ${{ secrets.WWW_DISPATCH_TOKEN }}
+    steps:
+      - name: Dispatch project-updated to fragiola/www
+        if: env.WWW_DISPATCH_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ env.WWW_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/fragiola/www/dispatches \
+            -f event_type=project-updated \
+            -f "client_payload[slug]=command-bus" \
+            -f "client_payload[sha]=$GITHUB_SHA"
