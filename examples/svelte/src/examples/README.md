@@ -9,6 +9,7 @@ src/examples/
   <id>/command.ts    its bus: the `Actions` interface, `createCommand` and the runes, created once
   <id>/styles.ts     how it looks: one class string per part
   <id>/<part>.svelte a component of its own, when the example has one (kebab-case)
+  <id>/use-<name>.svelte.ts a handle: the state (runes) and the handlers of a part of the app
   _kit/              shared demo content: sleep.ts (a stand-in for a request, abortable) and the
                      examples' fake data; no bus, no styles
 ```
