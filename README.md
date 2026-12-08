@@ -1,3 +1,5 @@
+https://github.com/user-attachments/assets/46f7ecab-939f-4556-b199-d99e0eded83f
+
 # Command Bus
 
 A typed, framework-free command bus for web apps. Every action of the application is a named
