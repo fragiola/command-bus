@@ -34,6 +34,15 @@ if (import.meta.env.DEV) {
 `unhandled` and `replaced` are the two worth watching while building: the first is a dispatch
 that reached nobody, the second is two handlers competing for one command.
 
+## Recording and replaying
+
+An event carries the command's name and its payload, which is everything needed to run it again.
+The canvas below records a session with one listener, replays it by dispatching each step by name,
+and undoes the last command the same way: history is a few lines of the application, not a feature
+of the bus.
+
+<Example id="macro-recorder" />
+
 ## Guarantees
 
 - Events cost nothing while no listener is attached.

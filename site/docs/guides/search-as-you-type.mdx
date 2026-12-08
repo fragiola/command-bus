@@ -6,7 +6,10 @@ description: Debounce the keystrokes, keep only the latest request, abort the st
 A search box dispatches on every keystroke. Three things must be true: the request waits for a
 pause, an old response never overwrites a newer one, and the list shows that it is loading.
 
-<Example id="search" />
+<Example id="storefront" />
+
+The search of this shop is the case of this guide; the cart, the coupon, the shipping estimate
+and the order beside it use the other policies ([Concurrency](/docs/concepts/concurrency)).
 
 ## The command
 

@@ -14,8 +14,8 @@ src/examples/
   <id>/styles.ts     how it looks: one class string per part, as examples/react's
   <id>/*.ts          a component React writes in the same .tsx file (the counter's controls, a
                      panel, a policy's card), or data two of the example's files read
-  _kit/              shared demo content: sleep.ts (a stand-in for a request, abortable), fruits.ts
-                     (the search's data), color.ts; no bus, no styles
+  _kit/              shared demo content: sleep.ts (a stand-in for a request, abortable) and the
+                     examples' fake data; no bus, no styles
 ```
 
 What every framework's examples share, and no reader copies, lives once in `examples/shared`
@@ -23,8 +23,8 @@ What every framework's examples share, and no reader copies, lives once in `exam
 themes, the embed's messages, the manifest builder, the loader generator and every Playwright spec
 (`e2e/`), run against each framework's embed.
 
-An example keeps its id, its roles, its accessible names and its test ids (`card` on each card,
-`swatch`) in every framework: the shared specs reach it through those only.
+An example keeps its id, its roles, its accessible names and its test ids (`card` on each card)
+in every framework: the shared specs reach it through those only.
 
 ## What differs from React, by Angular's idioms
 
@@ -34,6 +34,12 @@ An example keeps its id, its roles, its accessible names and its test ids (`card
   field initialiser or the constructor. With plain arguments the handler registers at once; when
   the options come from an input (`instanceId`), they are given as a getter
   (`() => ({ instanceId: this.policy() })`) and the handler registers once the input is set.
+- A handle React writes as a hook (`use-board.ts`) is a function called in an injection context
+  (`inject-board.ts`, `injectBoard()`): it creates the signals, registers the handlers and returns
+  the signals read-only. A listener on the window is a host listener (`"(window:keydown)"`).
+- An input is as fresh as the last change detection. A component that reads state inside an event
+  that may follow another in the same frame (the macro recorder's canvas: a press, then its click)
+  receives the handle itself and reads its signals when the event runs.
 - Inputs and checkboxes are plain bindings over signals (`[value]="term()"`,
   `(input)="search(box.value)"`): no forms module.
 - A component's own element is out of the layout (`host: { class: "contents" }`): the parts are its
@@ -45,6 +51,7 @@ An example keeps its id, its roles, its accessible names and its test ids (`card
 | level | title | what belongs in it |
 |---|---|---|
 | `basics` | Basics | the first commands: dispatching, handling, transitions, scoped actions and instances |
+| `apps` | Whole apps | a small app whose every action goes through one `actions` object: many ways in, one log, record and replay |
 | `concurrency` | Concurrency | what happens when calls overlap: policies, cancellation, debounce |
 | `performance` | High-frequency updates | updates that must be instant: sync actions beside a deferred async one |
 

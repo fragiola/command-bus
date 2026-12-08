@@ -7,7 +7,11 @@ Some commands belong to one of several things on the screen: this editor, that p
 dashboard. A **scoped action** has one handler per `instanceId`, and every call says which
 instance it is for.
 
-<Example id="scoped-content" />
+<Example id="dashboard-widgets" />
+
+Every widget of this dashboard handles the same `widget.refresh` under its own `instanceId`: each
+has its own spinner, its own lane and its own cancel. The toolbar keeps no list of widgets; it
+asks the bus which ones are mounted.
 
 ## Declaring and handling
 

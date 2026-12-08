@@ -6,6 +6,11 @@ description: Dispatch by name when a command arrives from a WebSocket, a server 
 Application code dispatches through `actions`. An event that arrives from outside has no such
 call site: it has a name and a payload. That is what `command.dispatch` is for.
 
+<Example id="task-board" />
+
+On this board the **Teammate** button stands for a WebSocket message: it reaches the same
+commands as the buttons, the palette and the shortcuts, and shows in the same activity log.
+
 ## A WebSocket
 
 ```ts

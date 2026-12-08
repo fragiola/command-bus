@@ -19,7 +19,10 @@ command.handle("canvas.pan", pan, { throttle: "frame" });
 actions.search.run(term, { debounce: 0 }); // this call only: run now
 ```
 
-<Example id="search" />
+<Example id="storefront" />
+
+Type in the shop's search: the keystrokes are debounced into one request, and a request still in
+flight when a newer term arrives is superseded. The two counters show it.
 
 ## What happens to the other calls
 

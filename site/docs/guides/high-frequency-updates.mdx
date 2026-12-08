@@ -6,7 +6,10 @@ description: Keep sliders, color pickers and drags instant by splitting the inte
 A slider fires dozens of events per second. If each one is a promise, a transition and a request,
 the thumb lags behind the pointer. Split the interaction in two actions.
 
-<Example id="color-picker" />
+<Example id="canvas-drag" />
+
+The board above is the same split with a drag: a sync action moves the note in the frame of the
+pointer event, and a debounced async one saves the board. The code below shows it with a slider.
 
 ## Two actions
 

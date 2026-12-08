@@ -3,17 +3,19 @@
 // examples never import this from their code, only their metadata does. The fields map onto an
 // entry of the site export's manifest.json (scripts/manifest.ts).
 //
-// The gallery groups examples by level (the site export contract's word): the first commands, what
-// happens when calls overlap, and updates that must be instant. `examples.json` lists LEVELS as its
+// The gallery groups examples by level (the site export contract's word): the first commands, whole
+// apps behind one `actions` object, what happens when calls overlap, and updates that must be
+// instant. `examples.json` lists LEVELS as its
 // `levels`, and each manifest entry's `level` is its level's id.
 
 /** The gallery's groups, in the order the sidebar lists them. */
-export const LEVELS = ["basics", "concurrency", "performance"] as const;
+export const LEVELS = ["basics", "apps", "concurrency", "performance"] as const;
 
 export type Level = (typeof LEVELS)[number];
 
 export const LEVEL_TITLES: Record<Level, string> = {
     basics: "Basics",
+    apps: "Whole apps",
     concurrency: "Concurrency",
     performance: "High-frequency updates",
 };
@@ -47,6 +49,7 @@ export type ExampleLayout = (typeof LAYOUTS)[number];
 /** The frame height of an example that names none. */
 export const DEFAULT_HEIGHT: Record<Level, number> = {
     basics: 360,
+    apps: 600,
     concurrency: 520,
     performance: 420,
 };
