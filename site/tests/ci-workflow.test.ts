@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 // From Splitter (fragiola/splitter, site/tests/ci-workflow.test.ts), same author and licence; the
 // rules of the guidelines (repository.md#ci). The E2E jobs run in Playwright's image instead of
 // installing the browsers: its browsers are the ones of its version, so the tag follows
-// @playwright/test. A push to main runs nothing: the release workflow and the www trigger come when
-// the library is published and registered on fragiola.com.
+// @playwright/test. A push to main runs the www trigger only (no test): every other job skips it.
+// The release workflow comes when the library is published.
 const root = join(import.meta.dirname, "../..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const workflow = read(".github/workflows/ci.yml");
@@ -96,11 +96,13 @@ describe("the CI workflow", () => {
         expect(workflow).not.toContain("playwright install");
     });
 
-    it("runs on pull requests and manual runs, never on a push", () => {
+    it("runs on pull requests, manual runs and pushes to main", () => {
         expect(triggers(workflow)).toEqual([
             "pull_request",
+            "push",
             "workflow_dispatch",
         ]);
+        expect(workflow).toMatch(/^ {2}push:\n {4}branches: \[main\]\n/m);
         expect(
             triggers(
                 "on:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n",
@@ -108,7 +110,7 @@ describe("the CI workflow", () => {
         ).toEqual(["pull_request", "push"]);
     });
 
-    it("has the project jobs, and neither a playground nor a www trigger yet", () => {
+    it("has the project jobs and the www trigger, and no playground", () => {
         expect(Object.keys(jobs(workflow))).toEqual([
             "checks",
             "package",
@@ -116,8 +118,36 @@ describe("the CI workflow", () => {
             "changes",
             "e2e-examples",
             "site-export",
+            "trigger-www-build",
         ]);
         expect(jobs(workflow)["e2e-examples"]?.needs).toEqual(["changes"]);
+    });
+
+    it("runs only the www trigger on a push to main: no tests", () => {
+        const all = jobs(workflow);
+        const skips = (condition: string | undefined) =>
+            condition === "github.event_name != 'push'" ||
+            condition?.startsWith("github.event_name == 'pull_request' &&") ===
+                true;
+        for (const [id, job] of Object.entries(all)) {
+            if (id === "trigger-www-build") {
+                expect(job.if).toBe(
+                    "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+                );
+                continue;
+            }
+            // skipped on a push itself (or run on pull requests only), or needs a job that is (a
+            // skipped need skips it)
+            const skipsPush = skips(job.if);
+            const needsOne = job.needs.some((need) => skips(all[need]?.if));
+            expect(skipsPush || needsOne, `${id} runs on a push`).toBe(true);
+            // a skipped need skips a job only while its condition does not override it
+            if (!skipsPush) {
+                expect(job.if ?? "", id).not.toMatch(
+                    /always\(\)|cancelled\(\)|failure\(\)/,
+                );
+            }
+        }
         // a job condition is one line: a block scalar would hide it from the check
         expect(workflow).not.toMatch(/^ {4}if: [>|]/m);
         expect(
@@ -125,6 +155,20 @@ describe("the CI workflow", () => {
                 "jobs:\n  a:\n    if: x\n    needs: b\n    steps:\n  b:\n    needs: [a, c]\n",
             ),
         ).toEqual({ a: { if: "x", needs: ["b"] }, b: { needs: ["a", "c"] } });
+    });
+
+    it("dispatches project-updated to www with this project's slug", () => {
+        const trigger = workflow.slice(
+            workflow.indexOf("  trigger-www-build:"),
+        );
+        expect(trigger).toContain("repos/fragiola/www/dispatches");
+        expect(trigger).toContain("event_type=project-updated");
+        expect(trigger).toContain("client_payload[slug]=command-bus");
+        // skipped, not failed, without the secret
+        expect(trigger).toMatch(
+            /WWW_DISPATCH_TOKEN: \$\{\{ secrets\.WWW_DISPATCH_TOKEN \}\}/,
+        );
+        expect(trigger).toContain("if: env.WWW_DISPATCH_TOKEN != ''");
     });
 
     it("runs the site export with the /command-bus base", () => {
