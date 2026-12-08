@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/command-bus-angular",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Angular injection functions for Fragiola Command Bus: register a handler for the life of a component or service, and read transitions and instances as signals, over the typed, framework-free bus.",
     "keywords": [
         "command-bus",
