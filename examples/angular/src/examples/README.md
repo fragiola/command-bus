@@ -34,6 +34,12 @@ in every framework: the shared specs reach it through those only.
   field initialiser or the constructor. With plain arguments the handler registers at once; when
   the options come from an input (`instanceId`), they are given as a getter
   (`() => ({ instanceId: this.policy() })`) and the handler registers once the input is set.
+- A handle React writes as a hook (`use-board.ts`) is a function called in an injection context
+  (`inject-board.ts`, `injectBoard()`): it creates the signals, registers the handlers and returns
+  the signals read-only. A listener on the window is a host listener (`"(window:keydown)"`).
+- An input is as fresh as the last change detection. A component that reads state inside an event
+  that may follow another in the same frame (the macro recorder's canvas: a press, then its click)
+  receives the handle itself and reads its signals when the event runs.
 - Inputs and checkboxes are plain bindings over signals (`[value]="term()"`,
   `(input)="search(box.value)"`): no forms module.
 - A component's own element is out of the layout (`host: { class: "contents" }`): the parts are its
