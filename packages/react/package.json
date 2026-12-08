@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/command-bus-react",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "React hooks for Fragiola Command Bus: register a handler for the life of a component, and read transitions and instances, over the typed, framework-free bus.",
     "keywords": [
         "command-bus",

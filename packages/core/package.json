@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/command-bus",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Typed, framework-free command bus: every action of an app behind one actions object, with concurrency policies, lanes, cancellation, debounce and throttle, a synchronous path for high-frequency updates, transitions and instance discovery.",
     "keywords": [
         "command-bus",
