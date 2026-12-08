@@ -9,8 +9,8 @@ src/examples/
   <id>/command.ts    its bus: the `Actions` interface, `createCommand` and the runes, created once
   <id>/styles.ts     how it looks: one class string per part
   <id>/<part>.svelte a component of its own, when the example has one (kebab-case)
-  _kit/              shared demo content: sleep.ts (a stand-in for a request, abortable), fruits.ts
-                     (the search's data), color.ts; no bus, no styles
+  _kit/              shared demo content: sleep.ts (a stand-in for a request, abortable) and the
+                     examples' fake data; no bus, no styles
 ```
 
 What every framework's examples share, and no reader copies, lives once in `examples/shared`
@@ -18,14 +18,15 @@ What every framework's examples share, and no reader copies, lives once in `exam
 themes, the embed's messages, the manifest builder, the loader generator and every Playwright spec
 (`e2e/`), run against each framework's embed.
 
-An example keeps its id, its roles, its accessible names and its test ids (`card` on each card,
-`swatch`) in every framework: the shared specs reach it through those only.
+An example keeps its id, its roles, its accessible names and its test ids (`card` on each card)
+in every framework: the shared specs reach it through those only.
 
 ## Levels
 
 | level | title | what belongs in it |
 |---|---|---|
 | `basics` | Basics | the first commands: dispatching, handling, transitions, scoped actions and instances |
+| `apps` | Whole apps | a small app whose every action goes through one `actions` object: many ways in, one log, record and replay |
 | `concurrency` | Concurrency | what happens when calls overlap: policies, cancellation, debounce |
 | `performance` | High-frequency updates | updates that must be instant: sync actions beside a deferred async one |
 

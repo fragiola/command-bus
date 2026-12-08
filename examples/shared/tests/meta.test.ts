@@ -33,8 +33,13 @@ describe("the metadata", () => {
         expect(metas.length).toBeGreaterThan(0);
     });
 
-    it("groups the gallery by topic: three levels, in sidebar order", () => {
-        expect([...LEVELS]).toEqual(["basics", "concurrency", "performance"]);
+    it("groups the gallery by topic: four levels, in sidebar order", () => {
+        expect([...LEVELS]).toEqual([
+            "basics",
+            "apps",
+            "concurrency",
+            "performance",
+        ]);
         for (const level of LEVELS) {
             expect(LEVEL_TITLES[level], level).toBeTruthy();
             expect(DEFAULT_HEIGHT[level], level).toBeGreaterThan(0);

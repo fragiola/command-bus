@@ -102,9 +102,10 @@ describe("the site export", () => {
         expect(validateSite(site)).toEqual([]);
     });
 
-    it("lists the gallery's three levels, and every manifest in their order", () => {
+    it("lists the gallery's four levels, and every manifest in their order", () => {
         expect(site.examples.levels.map((level) => level.id)).toEqual([
             "basics",
+            "apps",
             "concurrency",
             "performance",
         ]);
