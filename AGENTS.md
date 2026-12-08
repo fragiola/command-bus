@@ -118,4 +118,7 @@ test, only the `Trigger www build` job, which asks fragiola/www to rebuild `/com
 - Every Playwright job runs in `mcr.microsoft.com/playwright:v<version>-noble`, the exact version
   the examples pin; no `playwright install`. `site/tests/ci-workflow.test.ts` ties the two.
 - No size or bench gate.
-- Not yet: `release.yml` and npm publishing. They are the maintainer's next step.
+- Releasing is its own workflow, `.github/workflows/release.yml`: Changesets versions the five
+  packages together and npm trusted publishing (OIDC, provenance, no token) publishes them when
+  the Version Packages PR is merged. `docs/releasing.md` is the runbook; never publish by hand
+  beyond its first-release stubs.

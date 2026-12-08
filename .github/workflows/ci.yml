@@ -33,7 +33,7 @@
 # the pinned @playwright/test, and installs no browser (site/tests/ci-workflow.test.ts checks
 # both). A suite is sharded only when its test step alone passes about 3 minutes (AGENTS.md, CI).
 #
-# Not here yet: the release workflow, which comes when the library is published.
+# Releasing is .github/workflows/release.yml (docs/releasing.md), not a job of this workflow.
 
 name: CI
 

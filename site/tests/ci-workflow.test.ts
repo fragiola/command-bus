@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // rules of the guidelines (repository.md#ci). The E2E jobs run in Playwright's image instead of
 // installing the browsers: its browsers are the ones of its version, so the tag follows
 // @playwright/test. A push to main runs the www trigger only (no test): every other job skips it.
-// The release workflow comes when the library is published.
+// Releasing is its own workflow (release.yml, docs/releasing.md).
 const root = join(import.meta.dirname, "../..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const workflow = read(".github/workflows/ci.yml");
@@ -213,9 +213,25 @@ describe("the CI workflow", () => {
         ]);
     });
 
-    it("has no release workflow yet", () => {
-        expect(readdirSync(join(root, ".github/workflows"))).toEqual([
+    it("releases from this repository only, checking the tarballs it publishes (docs/releasing.md)", () => {
+        expect(readdirSync(join(root, ".github/workflows")).sort()).toEqual([
             "ci.yml",
+            "release.yml",
         ]);
+        const release = read(".github/workflows/release.yml");
+        expect(release).toContain(
+            "if: github.repository == 'fragiola/command-bus'",
+        );
+        expect(release).toContain('node scripts/check-package.ts --tarballs "');
+        // npm trusts the publisher by this filename and this environment
+        expect(release).toMatch(/^ {4}environment: npm$/m);
+        expect(release).toMatch(/^permissions: \{\}$/m);
+        const scripts = (
+            JSON.parse(read("package.json")) as {
+                scripts: Record<string, string>;
+            }
+        ).scripts;
+        expect(scripts.changeset).toBe("changeset");
+        expect(scripts["release:version"]).toBe("changeset version");
     });
 });
