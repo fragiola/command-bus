@@ -53,6 +53,9 @@ debounced, for the rest ([High-frequency updates](/docs/guides/high-frequency-up
 
 <Example id="canvas-drag" />
 
+Dragging a note dispatches a sync `note.move` on every pointer event; the board is saved by an
+async action, debounced. Compare the two counters after one drag: many moves, one save.
+
 ### By design
 
 - **A rate-limited action cannot be sync.** Debounce and throttle defer the call, so there is no

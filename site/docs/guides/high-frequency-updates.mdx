@@ -8,6 +8,9 @@ the thumb lags behind the pointer. Split the interaction in two actions.
 
 <Example id="canvas-drag" />
 
+The board above is the same split with a drag: a sync action moves the note in the frame of the
+pointer event, and a debounced async one saves the board. The code below shows it with a slider.
+
 ## Two actions
 
 ```ts

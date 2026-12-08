@@ -21,6 +21,9 @@ actions.search.run(term, { debounce: 0 }); // this call only: run now
 
 <Example id="storefront" />
 
+Type in the shop's search: the keystrokes are debounced into one request, and a request still in
+flight when a newer term arrives is superseded. The two counters show it.
+
 ## What happens to the other calls
 
 A call discarded on the way rejects with `CommandAborted` and the reason `superseded`. As with any

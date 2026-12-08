@@ -9,6 +9,10 @@ instance it is for.
 
 <Example id="dashboard-widgets" />
 
+Every widget of this dashboard handles the same `widget.refresh` under its own `instanceId`: each
+has its own spinner, its own lane and its own cancel. The toolbar keeps no list of widgets; it
+asks the bus which ones are mounted.
+
 ## Declaring and handling
 
 ```ts
